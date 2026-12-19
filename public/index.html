@@ -2175,13 +2175,13 @@
                          typeof navigator.vibrate === 'function';
         var lastBuzzAt = -10;
         function buzzLanding(strength) {
-          if (!canVibrate || strength < 0.42) return;
+          if (!canVibrate || strength < 0.38) return;
           if (elapsed - lastBuzzAt < 0.25) return; // one buzz per landing
           lastBuzzAt = elapsed;
-          var ms = Math.round(Math.min(95, (strength - 0.34) * 105) *
+          var ms = Math.round(Math.min(140, (strength - 0.30) * 150) *
                               (shakeScale < 1 ? 0.5 : 1));
           try {
-            if (strength > 1.02) navigator.vibrate([ms, 40, Math.round(ms * 0.8)]);
+            if (strength > 0.95) navigator.vibrate([ms, 50, Math.round(ms * 0.9)]);
             else navigator.vibrate(ms);
           } catch (e) { /* vibration is best-effort */ }
         }
@@ -2207,14 +2207,14 @@
           }
           if (strength > 1.02) dino.dizzy = 0.85;
 
-          // ground shake: a little tremor on a normal landing, a proper
-          // jolt on a slam
-          if (strength > 0.24) {
-            shake = Math.max(shake, (strength - 0.20) * 4.6 * shakeScale);
+          // ground shake: a clear tremor on a normal landing, a proper
+          // jolt on a slam (roughly double the old amplitude)
+          if (strength > 0.20) {
+            shake = Math.max(shake, (strength - 0.16) * 9.0 * shakeScale);
           }
 
           // dust jets blasting sideways along the ground
-          var dustCount = Math.round(6 + strength * 26);
+          var dustCount = Math.round(8 + strength * 34);
           for (i = 0; i < dustCount; i++) {
             dir = i % 2 === 0 ? -1 : 1;
             effects.push({
@@ -2828,7 +2828,7 @@
           }
 
           // juice keeps animating on the start / game-over screens
-          shake = Math.max(0, shake - dt * 24);
+          shake = Math.max(0, shake - dt * 16);
           for (i = effects.length - 1; i >= 0; i--) {
             var ef = effects[i];
             ef.life += dt;
@@ -5332,7 +5332,11 @@
           var i;
           ctx.save();
           if (shake > 0.2) {
-            ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake * 0.7);
+            ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake * 0.9);
+            // slight rotational punch around screen centre, scaled by shake
+            ctx.translate(W / 2, H / 2);
+            ctx.rotate((Math.random() - 0.5) * shake * 0.0016);
+            ctx.translate(-W / 2, -H / 2);
           }
 
           // sky (oversized so screen shake never shows an edge)
