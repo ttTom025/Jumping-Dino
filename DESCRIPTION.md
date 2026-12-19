@@ -1,7 +1,7 @@
 # 🦖 Jumping Dino — Dino World Run
 
 **Warning: this dinosaur has absolutely no chill.** 😤🦖
-He was supposed to go extinct 66 million years ago, but instead he decided to run around the whole world, jump over everything, breathe fire, and challenge YOU to beat his score. Think you can keep up? He doesn't think so. Prove him wrong. 👇
+He was supposed to go extinct 66 million years ago, but instead he decided to run around the whole world, jump over everything, breathe fire, and challenge YOU to beat his score. Score **3000** and he picks up a gun to fight a **helicopter boss**. 🚁💥 Think you can keep up? He doesn't think so. Prove him wrong. 👇
 
 ## 🎮 What is Jumping Dino?
 
@@ -11,6 +11,7 @@ Run through the **Sahara Desert** 🏜️, past the **Pyramids of Giza**, under 
 
 ## ✨ Special Features
 
+- 🚁 **HELICOPTER BOSS MODE** — reach a best score of **3000** to unlock it! Dodge the bombs, grab ammo, and shoot the helicopter with an **MP5, M416 or AK-47**. It never dies — how much DAMAGE can you deal before your 3 hearts run out? ❤️❤️❤️
 - 🌍 **Travel the world** — the background changes as you run, country after country
 - 🐱🐶 **Not just a dinosaur!** Unlock and play as a Cat, Dog, Capybara, Panda, Lion, Tiger or Elephant — 8 animals in total!
 - 👕 **Skins & outfits** — every animal has 4 skins. Earn coins and dress your runner up: a ninja cat, a pirate dog, an astronaut capybara, a dragon-warrior panda, a royal lion, a ninja tiger, a royal elephant and more
@@ -28,14 +29,16 @@ Run through the **Sahara Desert** 🏜️, past the **Pyramids of Giza**, under 
 - ⬆️ **Jump** — tap (tap again in the air for a double-jump flip!)
 - ⬇️ **Duck / slam down** — dodge birds, or smash into the ground
 - 🔥 **Fire** — breathe fire and destroy obstacles
+- 🔫 **Shoot** (Boss mode) — hold the gun button
 
 **On computer:**
 - **Space / ↑** — jump (press again mid-air to double-jump)
 - **↓** — duck or slam down
 - **F** — fire breath
+- **J** — shoot (Boss mode)
 - **P** — pause
 
-Collect ⭐ stars to charge FEVER mode, skim past obstacles for near-miss bonuses, and whatever you do… don't kiss the cactus. 🌵💀
+Collect ⭐ stars to charge FEVER mode, skim past obstacles for near-miss bonuses, and whatever you do… don't kiss the cactus. 🌵💀 In Boss mode the stars become ammo boxes — the helicopter hovers low and shoots bombs at you: jump the low ones, duck the middle ones, stay down for the high ones, and watch the red aim line! 🚁💣
 
 ## ▶️ Play Now — Free!
 
@@ -43,4 +46,4 @@ Collect ⭐ stars to charge FEVER mode, skim past obstacles for near-miss bonuse
 
 Works on phone and computer. One more run. You know you want to. 😏
 
-#JumpingDino #DinoGame #EndlessRunner #BrowserGame #WebGame #FreeGame #HTML5Game #DinosaurGame #ChromeDino #RunnerGame #CasualGame #IndieGame #PlayOnline #MobileGame #Capybara #Panda #CatGame #Lion #Tiger #Elephant #HighScore #Leaderboard
+#JumpingDino #DinoGame #EndlessRunner #BrowserGame #WebGame #FreeGame #HTML5Game #DinosaurGame #ChromeDino #RunnerGame #CasualGame #IndieGame #PlayOnline #MobileGame #Capybara #Panda #CatGame #Lion #Tiger #Elephant #HighScore #Leaderboard #BossFight #HelicopterBoss

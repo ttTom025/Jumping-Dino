@@ -3212,8 +3212,10 @@
           var gun = gunById(equippedGun);
           boss = {
             damage: 0, hearts: 3, invuln: 0, time: 0, phase: 1,
-            heliX: W * 0.68, heliY: Math.min(150, H * 0.32), heliVY: 0,
-            heliTargetY: Math.min(150, H * 0.32), heliMoveT: 0,
+            heliX: W * 0.68, heliY: GROUND_Y - 69, heliVY: 0,
+            heliTargetY: GROUND_Y - 69, heliMoveT: 0,
+            lane: 1, nextLane: 1, lastLane: -1, sameLane: 0,
+            aiming: false, shotQueue: [], dodgeOffset: 0, heliMuzzle: 0,
             bombT: 1.6, ammoT: 2.2, smokeT: 0, hitFlash: 0, dodgeT: 0,
             mag: gun.mag, reserve: 90, reloadT: 0, shotT: 0,
             muzzle: 0, recoil: 0, shots: 0, hits: 0, dead: false
@@ -3231,6 +3233,7 @@
           pauseLabel.textContent = 'Pause';
           resize();
           boss.heliX = Math.max(W * 0.62, DINO_X + 240);
+          boss.heliY = boss.heliTargetY = GROUND_Y - 69; // mid lane, low hover
           updateWalletUI();
           showBanner('\uD83D\uDE81 BOSS', gun.name + ' · J / 🔫');
           return true;
@@ -4010,9 +4013,45 @@
 
         /* ---------- helicopter boss mode ----------
            One helicopter, unlimited health: the score is total damage.
-           It bobs/repositions, drops telegraphed bombs to dodge like
-           trees, and escalates with damage taken: faster bomb patterns
+           It hovers LOW, skids near the ground on the right, moving up
+           and down in a low band and SHOOTING bombs horizontally at
+           three heights: low like the trees (jump it), middle like the
+           birds (duck it), high above the head (stay grounded/duck).
+           It escalates with damage taken: faster multi-lane patterns
            and smarter dodging of incoming bullets. Stars become ammo. */
+        var BOMB_LANES = [
+          { name: 'low', h: 22 },   // tree height: jump
+          { name: 'mid', h: 44 },   // bird height: duck
+          { name: 'high', h: 78 }   // above head: stay grounded / duck
+        ];
+        function bombLaneY(lane) { return GROUND_Y - BOMB_LANES[lane].h; }
+        /* gun pod sits ~25px below heli centre, so align pod to lane */
+        function heliYForLane(lane) { return bombLaneY(lane) - 25; }
+        function bossBandTop() { return GROUND_Y - 116; }
+        function bossBandBot() { return GROUND_Y - 40; }
+        function pickBossLane() {
+          var lane = Math.floor(Math.random() * 3);
+          if (lane === boss.lastLane && boss.sameLane >= 1)
+            lane = (lane + 1 + Math.floor(Math.random() * 2)) % 3;
+          if (lane === boss.lastLane) boss.sameLane++; else boss.sameLane = 0;
+          boss.lastLane = lane;
+          return lane;
+        }
+        function fireBomb(lane) {
+          var startX = boss.heliX - 74;
+          var dist = Math.max(140, startX - (DINO_X + 27));
+          /* obstacle-like speed, a little faster each phase; the
+             0.45s aim telegraph before firing is the warning time */
+          var travel = Math.min(1.05, dist / (330 + (boss.phase - 1) * 28));
+          bombs.push({
+            x: startX, y: boss.heliY + 25, laneY: bombLaneY(lane), lane: lane,
+            vx: -dist / travel, vy: 0, rot: 0, trailT: 0
+          });
+          boss.heliMuzzle = 0.09;
+          beep(150, 0.16, 'triangle', 0.055, 0, 62); // cannon thump
+          burst(startX - 6, boss.heliY + 25, 7,
+                ['#ffd23f', '#ff8c42', 'rgba(120,128,140,0.8)'], 120, 60, 3);
+        }
         function gunPos() {
           var bottom = GROUND_Y - dino.y;
           if (dino.ducking && !dino.jumping) return { x: DINO_X + 58, y: bottom - 24 };
@@ -4056,17 +4095,23 @@
           sfxGun(gun.id);
           if (boss.mag === 0) startReload();
         }
-        function explodeBomb(b) {
-          var ex = b.x, ey = GROUND_Y - 4;
-          burst(ex, ey - 8, 30, ['#ffd23f', '#ff8c42', '#f2542d', '#3a3a3a', '#ffffff'],
+        function explodeBomb(b, directHit) {
+          var ex = b.x, ey = b.y;
+          burst(ex, ey, 30, ['#ffd23f', '#ff8c42', '#f2542d', '#3a3a3a', '#ffffff'],
                 300, 620, 4);
-          shockwaves.push({ x: ex, life: 0, delay: 0, maxLife: 0.45, strength: 0.9 });
+          if (ey > GROUND_Y - 34)
+            shockwaves.push({ x: ex, life: 0, delay: 0, maxLife: 0.45, strength: 0.9 });
           shake = Math.max(shake, 15 * shakeScale);
           sfxExplosion(false);
           if (canVibrate) { try { navigator.vibrate(45); } catch (e) {} }
           var cx = DINO_X + 27, cy = GROUND_Y - dino.y - 24;
+          var db2 = dinoBox();
+          /* damage only on a real overlap with the runner's box, so
+             ducking under a mid/high bomb is a clean dodge */
+          var overlap = ex + 14 > db2.x && ex - 14 < db2.x + db2.w &&
+                        ey + 9 > db2.y && ey - 9 < db2.y + db2.h;
           var dist = Math.hypot(cx - ex, cy - ey);
-          if (dist < 48 && boss.invuln <= 0 && !boss.dead) {
+          if ((directHit || overlap) && boss.invuln <= 0 && !boss.dead) {
             boss.hearts--;
             boss.invuln = 1.4;
             shake = Math.max(shake, 22 * shakeScale);
@@ -4075,7 +4120,7 @@
             burst(cx, cy, 22, ['#ff5d73', '#ffffff', '#ffd23f'], 220, 520, 3.4);
             if (canVibrate) { try { navigator.vibrate([70, 40, 70]); } catch (e) {} }
             if (boss.hearts <= 0) bossGameOver();
-          } else if (dist < 92 && !boss.dead) {
+          } else if (dist < 64 && ey > db2.y - 26 && !boss.dead) {
             floater(cx, cy - 52, 'CLOSE!', '#4cc9f0', 16);
           }
         }
@@ -4100,43 +4145,49 @@
           }
           if (shootHeld && boss.reloadT <= 0 && boss.shotT <= 0) fireGun();
 
-          /* helicopter movement: bob + reposition, faster when angry */
-          boss.heliMoveT -= dt;
-          var topY = 74;
-          var botY = Math.max(topY + 40, Math.min(GROUND_Y - 190, 430));
-          if (boss.heliMoveT <= 0) {
-            boss.heliMoveT = Math.max(0.8, 2.2 - boss.phase * 0.28) + Math.random() * 0.8;
-            boss.heliTargetY = topY + Math.random() * (botY - topY);
-          }
-          var bob = Math.sin(boss.time * (2.1 + boss.phase * 0.35)) * 13;
-          var desiredY = boss.heliTargetY + bob;
-          var vyCap = 150 + boss.phase * 65;
-          boss.heliVY += Math.max(-900 * dt, Math.min(900 * dt,
-            (desiredY - boss.heliY) * 3.2 * dt * 4 - boss.heliVY * dt * 2.2));
-          boss.heliVY = Math.max(-vyCap - 260, Math.min(vyCap + 260, boss.heliVY));
+          /* helicopter movement: LOW hover, skids near the ground.
+             It rises to shoot high, sinks to shoot low: its resting
+             height is the next shot's lane, plus a small bob and a
+             temporary dodge offset that decays back to the lane. */
+          boss.heliMuzzle = Math.max(0, boss.heliMuzzle - dt);
+          var topY = bossBandTop();
+          var botY = bossBandBot();
+          boss.dodgeOffset *= Math.exp(-dt * (boss.aiming ? 4.5 : 1.5 + boss.phase * 0.25));
+          if (Math.abs(boss.dodgeOffset) < 0.5) boss.dodgeOffset = 0;
+          boss.heliTargetY = heliYForLane(boss.lane);
+          var bob = Math.sin(boss.time * (2.4 + boss.phase * 0.35)) * 5;
+          var desiredY = Math.max(topY, Math.min(botY,
+            boss.heliTargetY + boss.dodgeOffset + bob));
+          var vyCap = 260 + boss.phase * 60;
+          boss.heliVY += Math.max(-2200 * dt, Math.min(2200 * dt,
+            (desiredY - boss.heliY) * 24 * dt - boss.heliVY * dt * 4.6));
+          boss.heliVY = Math.max(-vyCap - 240, Math.min(vyCap + 240, boss.heliVY));
           boss.heliY += boss.heliVY * dt;
-          if (boss.heliY < topY - 18) { boss.heliY = topY - 18; boss.heliVY = Math.abs(boss.heliVY) * 0.5; }
-          if (boss.heliY > botY + 26) { boss.heliY = botY + 26; boss.heliVY = -Math.abs(boss.heliVY) * 0.5; }
+          if (boss.heliY < topY) { boss.heliY = topY; boss.heliVY = Math.abs(boss.heliVY) * 0.4; }
+          if (boss.heliY > botY) { boss.heliY = botY; boss.heliVY = -Math.abs(boss.heliVY) * 0.4; }
           var baseX = Math.max(W * 0.64, DINO_X + 250);
-          boss.heliX = Math.min(W - 84, baseX + Math.sin(boss.time * 0.55) * Math.min(54, W * 0.06));
+          boss.heliX = Math.min(W - 84, baseX + Math.sin(boss.time * 0.55) * Math.min(40, W * 0.05));
 
-          /* smarter dodging: read incoming bullet lines and strafe */
-          if (boss.phase >= 2 && boss.dodgeT <= 0) {
+          /* smarter dodging: read incoming bullet lines and strafe
+             up/down inside the low band, then settle back to its lane */
+          if (boss.phase >= 2 && boss.dodgeT <= 0 && !boss.aiming) {
             for (var bi = 0; bi < bullets.length; bi++) {
               var bl = bullets[bi];
               if (bl.vx <= 0) continue;
               var tHit = (boss.heliX - bl.x) / bl.vx;
               if (tHit < 0.05 || tHit > 0.55) continue;
               var predY = bl.y + bl.vy * tHit;
-              if (Math.abs(predY - boss.heliY) < 48) {
+              if (Math.abs(predY - boss.heliY) < 42) {
                 var evadeChance = 0.30 + boss.phase * 0.13;
                 if (Math.random() < evadeChance) {
                   var dir = predY <= boss.heliY ? 1 : -1;
-                  if (boss.heliY < topY + 36) dir = 1;
-                  if (boss.heliY > botY - 10) dir = -1;
-                  boss.heliVY = dir * (300 + boss.phase * 85);
-                  boss.heliTargetY = Math.max(topY,
-                    Math.min(botY, boss.heliY + dir * (90 + boss.phase * 22)));
+                  if (boss.heliY < topY + 30) dir = 1;
+                  if (boss.heliY > botY - 16) dir = -1;
+                  boss.heliVY = dir * (280 + boss.phase * 80);
+                  var want = boss.dodgeOffset + dir * (44 + boss.phase * 9);
+                  var laneY = heliYForLane(boss.lane);
+                  boss.dodgeOffset = Math.max(topY - laneY,
+                    Math.min(botY - laneY, want));
                   boss.dodgeT = Math.max(0.32, 1.05 - boss.phase * 0.15);
                 } else {
                   boss.dodgeT = 0.18;
@@ -4175,39 +4226,84 @@
             }
           }
 
-          /* bombs: telegraphed arcs to dodge like trees */
-          boss.bombT -= dt;
-          if (boss.bombT <= 0) {
-            var interval = Math.max(0.68, 1.85 - (boss.phase - 1) * 0.26);
-            boss.bombT = interval * (0.82 + Math.random() * 0.4);
-            var count = boss.phase >= 5 ? 3 : boss.phase >= 3 ? 2 : 1;
-            for (var n = 0; n < count; n++) {
-              var aimErr = Math.max(18, 105 - boss.phase * 17);
-              var targetX = DINO_X + 27 + (n - (count - 1) / 2) * 92 +
-                            (Math.random() - 0.5) * 2 * aimErr;
-              targetX = Math.max(24, Math.min(W - 24, targetX));
-              var fallT = Math.sqrt(Math.max(0.2,
-                2 * (GROUND_Y - boss.heliY) / 920));
-              bombs.push({
-                x: boss.heliX - 18, y: boss.heliY + 28,
-                vx: (targetX - (boss.heliX - 18)) / fallT,
-                vy: 30, targetX: targetX, rot: 0
-              });
+          /* bombs: shot HORIZONTALLY at low/mid/high heights.
+             A charge glint + aim line telegraphs the lane first.
+             Patterns are sequential (never a simultaneous high+low
+             wall): phase 3+ fires two lanes in a row, phase 5 three,
+             spaced so jump/duck transitions stay fair. */
+          var aimLead = Math.max(0.30, 0.46 - (boss.phase - 1) * 0.04);
+          if (boss.shotQueue.length) {
+            var q0 = boss.shotQueue[0];
+            boss.lane = q0.lane;
+            if (!boss.aiming && q0.t <= aimLead) {
+              boss.aiming = true;
+              beep([420, 620, 860][q0.lane], 0.16, 'sine', 0.032, 0,
+                   [420, 620, 860][q0.lane] * 1.5); // pitch = lane height
             }
-            beep(520, 0.14, 'sine', 0.035, 0, 180); // bomb whistle cue
+            q0.t -= dt;
+            if (q0.t <= 0) {
+              boss.shotQueue.shift();
+              boss.aiming = false;
+              fireBomb(q0.lane);
+              if (boss.shotQueue.length) {
+                boss.lane = boss.shotQueue[0].lane;
+              } else {
+                boss.nextLane = pickBossLane();
+                boss.lane = boss.nextLane;
+              }
+            }
+          } else {
+            boss.lane = boss.nextLane;
+            boss.bombT -= dt;
+            if (!boss.aiming && boss.bombT <= aimLead) {
+              boss.aiming = true;
+              beep([420, 620, 860][boss.lane], 0.16, 'sine', 0.032, 0,
+                   [420, 620, 860][boss.lane] * 1.5);
+            }
+            if (boss.bombT <= 0) {
+              boss.aiming = false;
+              var lanes = [boss.nextLane];
+              if (boss.phase >= 3) {
+                var others = [0, 1, 2].filter(function (l) { return l !== lanes[0]; });
+                lanes.push(others[Math.floor(Math.random() * others.length)]);
+                if (boss.phase >= 5)
+                  lanes.push(others.filter(function (l) { return l !== lanes[1]; })[0]);
+              }
+              var gap = boss.phase >= 5 ? 0.60 : 0.64;
+              for (var qn = 0; qn < lanes.length; qn++)
+                boss.shotQueue.push({ lane: lanes[qn], t: qn * gap });
+              boss.lane = lanes[0];
+              /* first shot leaves now; spacing after the pattern */
+              var rest = Math.max(1.02, 1.72 - (boss.phase - 1) * 0.17);
+              boss.bombT = rest * (0.9 + Math.random() * 0.25);
+            }
           }
           var db = dinoBox();
           for (i = bombs.length - 1; i >= 0; i--) {
             var bo = bombs[i];
-            bo.vy += 920 * dt;
             bo.x += bo.vx * dt;
-            bo.y += bo.vy * dt;
-            bo.rot += dt * 3;
-            var direct = bo.x > db.x - 8 && bo.x < db.x + db.w + 8 &&
-                         bo.y > db.y - 8 && bo.y < db.y + db.h + 8;
-            if (direct || bo.y >= GROUND_Y - 6) {
+            /* settle onto the exact lane height, then fly level */
+            var dyLane = bo.laneY - bo.y;
+            bo.y += Math.max(-280 * dt, Math.min(280 * dt, dyLane));
+            bo.rot = Math.sin(boss.time * 9 + bo.x * 0.02) * 0.06;
+            bo.trailT -= dt;
+            if (bo.trailT <= 0) {
+              bo.trailT = 0.035;
+              effects.push({
+                x: bo.x + 20, y: bo.y + (Math.random() - 0.5) * 6,
+                vx: 60 + Math.random() * 50, vy: -14 - Math.random() * 26,
+                life: 0, maxLife: 0.42 + Math.random() * 0.25,
+                r: 2.6 + Math.random() * 3.2,
+                color: Math.random() < 0.4 ? 'rgba(255,140,66,0.75)'
+                                           : 'rgba(120,128,140,0.65)',
+                grav: -70, rect: false, rot: 0
+              });
+            }
+            var direct = bo.x + 15 > db.x && bo.x - 15 < db.x + db.w &&
+                         bo.y + 9 > db.y && bo.y - 9 < db.y + db.h;
+            if (direct || bo.x < -26 || bo.y >= GROUND_Y - 6) {
               bombs.splice(i, 1);
-              explodeBomb(bo);
+              explodeBomb(bo, direct);
               if (boss.dead) return;
             }
           }
@@ -7558,19 +7654,22 @@
         }
         function bombSprite() {
           if (spriteCache.bomb) return spriteCache.bomb;
-          var c = makeCanvas(72, 96), g = c.getContext('2d');
+          var c = makeCanvas(108, 72), g = c.getContext('2d');
           g.setTransform(2, 0, 0, 2, 0, 0);
-          g.translate(18, 24);
-          g.fillStyle = '#2b2f36';
-          g.beginPath(); g.ellipse(0, 2, 11, 16, 0, 0, Math.PI * 2); g.fill();
-          g.fillStyle = '#e63950'; g.fillRect(-11, -4, 22, 6);
-          g.fillStyle = '#ffd23f';
-          g.beginPath(); g.arc(0, 10, 4, 0, Math.PI * 2); g.fill();
+          g.translate(27, 18);
+          /* horizontal bomb, nose pointing left (toward the runner) */
           g.fillStyle = '#4a5568';
           g.beginPath();
-          g.moveTo(-4, -13); g.lineTo(-14, -23); g.lineTo(-3, -21); g.lineTo(0, -15);
-          g.lineTo(3, -21); g.lineTo(14, -23); g.lineTo(4, -13);
+          g.moveTo(12, -3); g.lineTo(24, -13); g.lineTo(22, -2); g.lineTo(25, 0);
+          g.lineTo(22, 2); g.lineTo(24, 13); g.lineTo(12, 3);
           g.closePath(); g.fill();
+          g.fillStyle = '#2b2f36';
+          g.beginPath(); g.ellipse(0, 0, 18, 10.5, 0, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#e63950'; g.fillRect(-6, -10, 6, 20);
+          g.fillStyle = '#ffd23f';
+          g.beginPath(); g.arc(-13, 0, 3.6, 0, Math.PI * 2); g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.55)';
+          g.beginPath(); g.ellipse(-4, -5, 8, 2.6, -0.25, 0, Math.PI * 2); g.fill();
           spriteCache.bomb = c;
           return c;
         }
@@ -7920,21 +8019,30 @@
           }
 
           if (gameMode === 'boss' && boss && state !== 'menu') {
-            // bomb target telegraphs on the ground: dodge the red ring
-            for (i = 0; i < bombs.length; i++) {
-              var tb = bombs[i];
-              var tLeft = Math.max(0, (GROUND_Y - tb.y) / Math.max(160, tb.vy));
+            /* aim telegraph: dashed lane line + charging glint at the
+               gun pod, so the bomb height is readable before it fires */
+            if (boss.aiming) {
+              var aimY = bombLaneY(boss.lane);
               ctx.save();
-              ctx.globalAlpha = 0.35 + 0.4 * Math.abs(Math.sin(elapsed * 9));
+              ctx.globalAlpha = 0.30 + 0.30 * Math.abs(Math.sin(elapsed * 11));
               ctx.strokeStyle = '#e63950';
-              ctx.lineWidth = 3;
+              ctx.lineWidth = 2.5;
+              ctx.setLineDash([10, 9]);
+              ctx.lineDashOffset = elapsed * 90;
               ctx.beginPath();
-              ctx.ellipse(tb.targetX, GROUND_Y + 6, 34, 7, 0, 0, Math.PI * 2);
+              ctx.moveTo(boss.heliX - 76, aimY);
+              ctx.lineTo(DINO_X + 6, aimY);
               ctx.stroke();
-              ctx.globalAlpha *= 0.5;
-              ctx.fillStyle = '#e63950';
+              ctx.setLineDash([]);
+              var glint = 5 + 3.5 * Math.abs(Math.sin(elapsed * 13));
+              ctx.globalAlpha = 0.9;
+              ctx.fillStyle = '#ffd23f';
               ctx.beginPath();
-              ctx.ellipse(tb.targetX, GROUND_Y + 6, 12, 3.5, 0, 0, Math.PI * 2);
+              ctx.arc(boss.heliX - 72, boss.heliY + 25, glint, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath();
+              ctx.arc(boss.heliX - 72, boss.heliY + 25, glint * 0.45, 0, Math.PI * 2);
               ctx.fill();
               ctx.restore();
             }
@@ -7943,8 +8051,8 @@
               var bb = bombs[i];
               ctx.save();
               ctx.translate(bb.x, bb.y);
-              ctx.rotate(Math.atan2(bb.vy, bb.vx) + Math.PI / 2);
-              ctx.drawImage(bSpr, -18, -24, 36, 48);
+              ctx.rotate(bb.rot || 0);
+              ctx.drawImage(bSpr, -27, -18, 54, 36);
               ctx.restore();
             }
             // helicopter (unlimited health; smoke/fire show damage)
@@ -7959,6 +8067,18 @@
             ctx.fill();
             ctx.restore();
             ctx.drawImage(heliSpr, boss.heliX - 90, boss.heliY - 52, 180, 105);
+            if (boss.heliMuzzle > 0) {
+              ctx.save();
+              ctx.globalAlpha = Math.min(1, boss.heliMuzzle / 0.09);
+              ctx.fillStyle = '#ffd23f';
+              ctx.beginPath();
+              ctx.moveTo(boss.heliX - 70, boss.heliY + 25);
+              ctx.lineTo(boss.heliX - 98, boss.heliY + 18);
+              ctx.lineTo(boss.heliX - 90, boss.heliY + 25);
+              ctx.lineTo(boss.heliX - 98, boss.heliY + 32);
+              ctx.closePath(); ctx.fill();
+              ctx.restore();
+            }
           }
 
           if (gameMode === 'boss' && boss && boss.invuln > 0 &&
@@ -8609,12 +8729,24 @@
                 reserve: boss ? boss.reserve : 0,
                 bullets: bullets.length, bombs: bombs.length,
                 heliX: boss ? boss.heliX : 0, heliY: boss ? boss.heliY : 0,
+                groundY: GROUND_Y, lane: boss ? boss.lane : -1,
+                aiming: boss ? !!boss.aiming : false,
+                bombList: bombs.map(function (b) {
+                  return { x: b.x, y: b.y, vx: b.vx, vy: b.vy, lane: b.lane,
+                           laneY: b.laneY };
+                }),
                 shots: boss ? boss.shots : 0, hits: boss ? boss.hits : 0
               };
             },
             setShootHeld: function (v) { shootHeld = !!v; },
             addDamage: function (n) { if (boss) boss.damage += n; },
-            dropBombNow: function () { if (boss) boss.bombT = 0; },
+            dropBombNow: function () { if (boss && !boss.shotQueue.length) boss.bombT = Math.min(boss.bombT, 0.05); },
+            shootBombLane: function (lane) {
+              if (!boss) return false;
+              boss.shotQueue = [{ lane: lane, t: 0.45 }];
+              boss.lane = lane; boss.aiming = false;
+              return true;
+            },
             setAmmo: function (mag, reserve) {
               if (boss) { boss.mag = mag; boss.reserve = reserve; boss.reloadT = 0; boss.shotT = 0; }
             },
