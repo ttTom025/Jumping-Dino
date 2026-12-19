@@ -1864,14 +1864,30 @@
 
         /* ---------- sound ---------- */
         var audioCtx = null;
+        var audioMaster = null;
         var soundOn = true;
         function ensureAudio() {
           if (!audioCtx) {
             var AC = window.AudioContext || window.webkitAudioContext;
             if (AC) audioCtx = new AC();
+            if (audioCtx && audioCtx.createDynamicsCompressor) {
+              /* Master limiter: lets the landing crack hit as hard as
+                 the star-collect chime (and harder) without clipping
+                 when all its layers stack up. */
+              var comp = audioCtx.createDynamicsCompressor();
+              comp.threshold.value = -18;
+              comp.knee.value = 18;
+              comp.ratio.value = 8;
+              comp.attack.value = 0.002;
+              comp.release.value = 0.18;
+              audioMaster = audioCtx.createGain();
+              audioMaster.gain.value = 1.0;
+              audioMaster.connect(comp).connect(audioCtx.destination);
+            }
           }
           if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
         }
+        function audioOut() { return audioMaster || audioCtx.destination; }
         function beep(freq, dur, type, vol, when, slideTo) {
           if (!soundOn || !audioCtx) return;
           var t = audioCtx.currentTime + (when || 0);
@@ -1882,7 +1898,7 @@
           if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
           gain.gain.setValueAtTime(vol || 0.04, t);
           gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-          osc.connect(gain).connect(audioCtx.destination);
+          osc.connect(gain).connect(audioOut());
           osc.start(t);
           osc.stop(t + dur + 0.02);
         }
@@ -1921,7 +1937,7 @@
           gain.gain.exponentialRampToValueAtTime(0.11, t + 0.3);
           gain.gain.setValueAtTime(0.11, t + 2.25);
           gain.gain.exponentialRampToValueAtTime(0.0001, t + 3);
-          src.connect(filter).connect(gain).connect(audioCtx.destination);
+          src.connect(filter).connect(gain).connect(audioOut());
           src.start(t);
           src.stop(t + 3.05);
         }
@@ -1959,7 +1975,7 @@
           var gain = audioCtx.createGain();
           gain.gain.setValueAtTime(vol, t0);
           gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-          src.connect(filter).connect(gain).connect(audioCtx.destination);
+          src.connect(filter).connect(gain).connect(audioOut());
           src.start(t0, Math.random() * 0.7);
           src.stop(t0 + dur + 0.02);
         }
@@ -1970,17 +1986,22 @@
           var t = audioCtx.currentTime;
           var rnd = 0.9 + Math.random() * 0.2; // per-landing pitch jitter
           // crack: the snap of the ground splitting — a bright
-          // high-passed splinter over a woody band-passed crack
-          crackBurst(t, 0.03 + s * 0.035, 'highpass', (1700 + s * 900) * rnd, 0.7,
-                     0.025 + g * 0.065);
-          crackBurst(t + 0.004, 0.05 + s * 0.06, 'bandpass', (750 + s * 450) * rnd, 1.1,
-                     0.03 + g * 0.075);
+          // high-passed splinter over a woody band-passed crack.
+          // Gains are ~3x the star-collect chime (sfxCoin, 0.05 sine):
+          // short filtered noise reads far quieter than a pure tone at
+          // the same gain, so the crack needs this much to hit at
+          // least as loud as collecting a star. The master compressor
+          // keeps the stacked layers from clipping.
+          crackBurst(t, 0.035 + s * 0.04, 'highpass', (2200 + s * 1200) * rnd, 0.7,
+                     0.06 + g * 0.20);
+          crackBurst(t + 0.003, 0.055 + s * 0.065, 'bandpass', (900 + s * 600) * rnd, 0.9,
+                     0.07 + g * 0.24);
           // knock: the part phone speakers play — tap -> thud -> crash
           beep((300 - s * 110) * rnd, 0.10 + s * 0.10, 'triangle',
-               0.03 + g * 0.06, 0, 85 - s * 25);
+               0.025 + g * 0.045, 0, 85 - s * 25);
           // body + sub boom: low sine weight under the crack
-          beep(165 - s * 45, 0.16 + s * 0.22, 'sine', 0.045 + g * 0.085, 0, 46);
-          if (s > 0.65) beep(78, 0.34 + s * 0.22, 'sine', 0.04 + g * 0.05, 0.01, 30);
+          beep(165 - s * 45, 0.16 + s * 0.22, 'sine', 0.035 + g * 0.065, 0, 46);
+          if (s > 0.65) beep(78, 0.34 + s * 0.22, 'sine', 0.03 + g * 0.04, 0.01, 30);
           // rumble: low-passed noise rolling away as the ground settles,
           // longer and deeper the harder the hit
           var rumbleDur = 0.16 + s * 0.5;
@@ -1994,9 +2015,9 @@
           filter.frequency.exponentialRampToValueAtTime(65, t + rumbleDur);
           var gain = audioCtx.createGain();
           gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.exponentialRampToValueAtTime(0.02 + g * 0.055, t + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.015 + g * 0.04, t + 0.018);
           gain.gain.exponentialRampToValueAtTime(0.0001, t + rumbleDur);
-          src.connect(filter).connect(gain).connect(audioCtx.destination);
+          src.connect(filter).connect(gain).connect(audioOut());
           src.start(t, Math.random() * 0.5);
           src.stop(t + rumbleDur + 0.03);
           // secondary cracks: fractures spreading out and debris
@@ -2010,7 +2031,7 @@
             var decay = 1 - frac * 0.75;
             crackBurst(t + when, 0.015 + Math.random() * 0.035, 'bandpass',
                        (420 + Math.random() * 1900) * (1 - frac * 0.45), 2.2,
-                       (0.012 + g * 0.05) * decay * (0.6 + Math.random() * 0.7));
+                       (0.03 + g * 0.14) * decay * (0.6 + Math.random() * 0.7));
           }
         }
 
