@@ -1,0 +1,48 @@
+{
+    "firestore": {
+        "rules": "firestore.rules"
+    },
+    "hosting": {
+        "headers": [
+            {
+                "headers": [
+                    {
+                        "key": "Cache-Control",
+                        "value": "no-cache, must-revalidate"
+                    }
+                ],
+                "source": "/"
+            },
+            {
+                "headers": [
+                    {
+                        "key": "Cache-Control",
+                        "value": "no-cache, must-revalidate"
+                    }
+                ],
+                "source": "**/*.html"
+            },
+            {
+                "headers": [
+                    {
+                        "key": "Cache-Control",
+                        "value": "public, max-age=604800"
+                    }
+                ],
+                "source": "**/*.@(js|css|png|jpg|jpeg|gif|svg|webp|ico|woff|woff2)"
+            }
+        ],
+        "ignore": [
+            "firebase.json",
+            "**/.*",
+            "**/node_modules/**"
+        ],
+        "public": "public",
+        "rewrites": [
+            {
+                "destination": "/index.html",
+                "source": "**"
+            }
+        ]
+    }
+}
