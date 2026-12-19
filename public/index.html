@@ -1415,6 +1415,53 @@
         .name-gate-inner { padding: 12px 18px 16px; }
       }
     
+      /* ----- helicopter boss mode ----- */
+      .mode-row { display:flex; gap:12px; justify-content:center; align-items:stretch; flex-wrap:wrap; }
+      .boss-btn { min-height:76px; min-width:min(240px,84vw); padding:0 26px; border-radius:999px;
+        border:3px solid rgba(90,20,20,.55); border-bottom-width:7px; cursor:pointer;
+        background:linear-gradient(180deg,#ff8c42,#e63950); color:#fff; font:inherit;
+        font-size:27px; font-weight:900; letter-spacing:.04em;
+        box-shadow:0 18px 36px rgba(180,40,40,.40), inset 0 2px 0 rgba(255,255,255,.5); }
+      .boss-btn:active { transform:translateY(3px); border-bottom-width:3px; }
+      .boss-btn.locked { filter:grayscale(.55) brightness(.82); }
+      .boss-btn:disabled { opacity:.55; cursor:default; }
+      .weapon-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+      .weapon-card .skin-preview { background:linear-gradient(180deg,#2b3a4a,#16222e); }
+      .weapon-card canvas { width:100%; height:auto; aspect-ratio:170/95; display:block; }
+      .stat-bars { font-size:12px; font-weight:800; color:var(--ink-soft); line-height:1.9; }
+      .stat-bar { display:inline-block; vertical-align:middle; width:72px; height:8px; margin-left:6px;
+        border-radius:99px; background:rgba(20,32,46,.16); overflow:hidden; }
+      .stat-bar i { display:block; height:100%; border-radius:99px;
+        background:linear-gradient(90deg,#ffd23f,#ff5d3f); }
+      #shootBtn { display:none; border-color:rgba(120,20,20,.55);
+        background:linear-gradient(180deg,#ffb27a,#ff8c42); color:#431407; }
+      #gameScreen.boss-mode #shootBtn { display:block; }
+      #gameScreen.boss-mode #fireBtn, #gameScreen.boss-mode #fireToolBtn { display:none !important; }
+      #shootToolBtn { display:none; }
+      #gameScreen.boss-mode #shootToolBtn { display:flex; }
+      .boss-results { position:absolute; inset:0; z-index:35; display:flex; align-items:center;
+        justify-content:center; padding:18px; background:rgba(10,18,30,.45); }
+      .boss-results[hidden] { display:none !important; }
+      .boss-results-card { text-align:center; width:min(460px,94vw); padding:26px 24px 24px;
+        border-radius:28px; border:3px solid rgba(255,255,255,.9);
+        background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,240,214,.97));
+        box-shadow:0 30px 70px rgba(10,20,32,.5); animation:panelPop .25s cubic-bezier(.2,1.4,.4,1) both; }
+      .boss-results-card h2 { margin:0; font-size:30px; font-weight:900; }
+      .boss-damage { font-size:64px; line-height:1.05; font-weight:900; color:#c1121f; margin:8px 0 2px; }
+      .boss-results-meta { font-weight:800; color:#43536b; margin:4px 0 18px; font-size:17px; }
+      .boss-results-actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+      .boss-results-actions button { min-height:56px; padding:0 24px; border-radius:999px; cursor:pointer;
+        border:3px solid rgba(8,70,45,.45); border-bottom-width:6px; font:inherit;
+        font-size:19px; font-weight:900; background:linear-gradient(180deg,#37c978,#1d9d5f); color:#fff; }
+      .boss-results-actions button.secondary { background:#fff; color:#21303d; border-color:rgba(46,58,68,.3); }
+      @media (max-width:760px) {
+        .boss-btn { min-height:64px; font-size:23px; }
+        .weapon-grid { grid-template-columns:1fr; }
+        .boss-damage { font-size:52px; }
+      }
+      @media (max-height:500px) and (orientation:landscape) {
+        .boss-btn { min-height:58px; font-size:22px; }
+      }
       /* ----- loading screen (asset baking) ----- */
       #loadingScreen { z-index: 40; display: flex; align-items: center; justify-content: center;
         background: linear-gradient(180deg,#79bfe8 0%,#b9e2f4 55%,#fde9c2 100%); }
@@ -1550,12 +1597,16 @@
               <button class="account-btn" id="signOutBtn" type="button">Sign out</button>
               <span class="guest-mode-note" id="guestModeNote" hidden>⚠️ Guest: progress lost on exit</span>
             </div>
+            <div class="mode-row">
             <button class="start-btn play-btn" type="button">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
               PLAY
             </button>
+            <button class="boss-btn locked" id="bossBtn" type="button">🚁 BOSS 🔒3000</button>
+            </div>
             <div class="menu-actions">
               <button class="menu-action-btn" id="shopOpenBtn" type="button">🛍️ Shop</button>
+              <button class="menu-action-btn" id="weaponOpenBtn" type="button">🔫 Guns</button>
               <button class="menu-action-btn" id="rankingOpenBtn" type="button">🏆 Ranking</button>
               <button class="menu-action-btn icon-btn" id="menuSoundBtn" type="button" aria-label="Toggle sound">🔊</button>
               <button class="menu-action-btn icon-btn" id="menuFullscreenBtn" type="button" aria-label="Fullscreen">⛶</button>
@@ -1587,6 +1638,16 @@
           <div class="skin-grid" id="skinGrid"></div>
           <p class="wardrobe-msg" id="wardrobeMsg" aria-live="polite"></p>
         </div>
+        <div class="wardrobe game-panel" id="weaponPanel" hidden>
+          <div class="wardrobe-head">
+            <h2>🔫 Guns</h2>
+            <button class="panel-close" id="weaponCloseBtn" type="button" aria-label="Close weapon shop">✕</button>
+            <span class="wardrobe-wallet"><svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fff3b0" stroke="#9a6200" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#9a6200" stroke-width="1.6"/></svg><span id="weaponCoins">0</span></span>
+          </div>
+          <p class="wardrobe-hint">🚁 BOSS · Best DMG <span id="weaponBestDamage">0</span></p>
+          <div class="weapon-grid" id="weaponGrid"></div>
+          <p class="wardrobe-msg" id="weaponMsg" aria-live="polite"></p>
+        </div>
         <section class="ranking game-panel" id="rankingPanel" aria-label="Global ranking" hidden>
             <div class="ranking-head">
               <h3>🏆 Ranking</h3>
@@ -1605,6 +1666,7 @@
           <span class="fire-main"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffe9a8" d="M12 1.8c.6 4.8-5.4 7.4-5.4 12.2a5.4 5.4 0 0 0 10.8 0C17.4 9.2 11.4 6.6 12 1.8z"/><path fill="#fff7e0" d="M12 9.6c.3 2.6-2.7 3.9-2.7 6.2a2.7 2.7 0 0 0 5.4 0c0-2.3-3-3.6-2.7-6.2z"/></svg>Fire</span>
           <span class="fire-state" data-fire-state>3s</span>
         </button>
+        <button id="shootBtn" type="button" aria-label="Shoot (hold)">🔫 Shoot</button>
         <button id="jumpBtn" type="button" aria-label="Jump">Jump &nbsp;&#8593;</button>
       </div>
 
@@ -1628,6 +1690,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffe9a8" d="M12 1.8c.6 4.8-5.4 7.4-5.4 12.2a5.4 5.4 0 0 0 10.8 0C17.4 9.2 11.4 6.6 12 1.8z"/><path fill="#fff7e0" d="M12 9.6c.3 2.6-2.7 3.9-2.7 6.2a2.7 2.7 0 0 0 5.4 0c0-2.3-3-3.6-2.7-6.2z"/></svg>
             <span>Fire</span><span class="fire-state" data-fire-state>3s</span>
           </button>
+          <button class="tool-btn" id="shootToolBtn" type="button" aria-label="Shoot (hold)"><span>🔫</span></button>
           <button class="tool-btn" id="pauseBtn" type="button" aria-label="Pause game">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
             <span id="pauseLabel">Pause</span>
@@ -1640,6 +1703,17 @@
         </div>
       </div>
       </div>
+      <section class="boss-results" id="bossResults" hidden role="dialog" aria-modal="true" aria-label="Boss results">
+        <div class="boss-results-card">
+          <h2>🚁 DAMAGE</h2>
+          <p class="boss-damage" id="bossDamageScore">0</p>
+          <p class="boss-results-meta" id="bossResultsMeta"></p>
+          <div class="boss-results-actions">
+            <button id="bossAgainBtn" type="button">▶ Again</button>
+            <button class="secondary" id="bossMenuBtn" type="button">🏠 Menu</button>
+          </div>
+        </div>
+      </section>
       <section class="celebration" id="celebration" hidden role="dialog"
                aria-modal="true" aria-label="New best score">
         <div class="celeb-confetti" id="celebConfetti" aria-hidden="true"></div>
@@ -1703,18 +1777,22 @@
         var menuBtn = document.getElementById('menuBtn');
         var shopPanel = document.getElementById('shopPanel');
         var rankingPanel = document.getElementById('rankingPanel');
+        var weaponPanel = document.getElementById('weaponPanel');
         var menuMain = document.getElementById('menuMain');
         /* Shop / Ranking are in-game panels over the menu screen. */
         function openPanel(which) {
           shopPanel.hidden = which !== 'shop';
           rankingPanel.hidden = which !== 'ranking';
+          weaponPanel.hidden = which !== 'weapons';
           if (which === 'shop') { drawSkinPreviews(); drawAnimalPreviews(); }
+          if (which === 'weapons') { buildWeapons(); updateWeaponUI(); drawWeaponPreviews(); }
           if (which === 'ranking') renderLeaderboard();
-          var closeBtn = document.getElementById(which === 'shop' ? 'shopCloseBtn' : 'rankingCloseBtn');
+          var closeBtn = document.getElementById(which === 'shop' ? 'shopCloseBtn'
+            : which === 'weapons' ? 'weaponCloseBtn' : 'rankingCloseBtn');
           if (closeBtn) { try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); } }
         }
-        function closePanels() { shopPanel.hidden = true; rankingPanel.hidden = true; }
-        function panelOpen() { return !shopPanel.hidden || !rankingPanel.hidden; }
+        function closePanels() { shopPanel.hidden = true; rankingPanel.hidden = true; weaponPanel.hidden = true; }
+        function panelOpen() { return !shopPanel.hidden || !rankingPanel.hidden || !weaponPanel.hidden; }
         var coinChipWallet = document.getElementById('coinChipWallet');
         var coinChipPending = document.getElementById('coinChipPending');
         var playerNameInput = document.getElementById('playerName');
@@ -1816,7 +1894,7 @@
           locationEl.classList.remove('arrive');
           void locationEl.offsetWidth; // restart the arrival animation
           locationEl.classList.add('arrive');
-          if (!first && state === 'running') {
+          if (!first && state === 'running' && gameMode !== 'boss') {
             if (feverTime <= 0 && feverGrace <= 0) {
               showBanner(SCENES[display].name.toUpperCase(), SCENES[display].place);
             }
@@ -2105,6 +2183,82 @@
                               lion: 'lion-classic', tiger: 'tiger-classic',
                               elephant: 'elephant-classic' };
         var equippedSkin = 'classic'; // skin of the equipped animal (drawing state)
+
+        /* ---------- helicopter boss: guns (local save) ----------
+           Gun ownership / equipped gun / boss best damage live in
+           localStorage keyed by uid (or name): the Firestore profile
+           schema is fixed by security rules, so adding fields there
+           would break saves. Coins spent/earned still save through
+           the existing profile. MP5 is the free starter gun so boss
+           mode is playable the moment it unlocks. */
+        var BOSS_UNLOCK_SCORE = 3000;
+        var GUNS = [
+          { id: 'mp5', name: 'MP5', price: 0, damage: 6, rate: 9, mag: 30,
+            reload: 1.1, spread: 0.055, kick: 1.5, color: '#3a4656', accent: '#8d99ae' },
+          { id: 'm416', name: 'M416', price: 600, damage: 11, rate: 7, mag: 30,
+            reload: 1.3, spread: 0.032, kick: 2.4, color: '#4a5d3a', accent: '#c9b458' },
+          { id: 'ak47', name: 'AK-47', price: 900, damage: 20, rate: 4.5, mag: 25,
+            reload: 1.6, spread: 0.045, kick: 4.2, color: '#5d3a22', accent: '#d9a441' }
+        ];
+        var ownedGuns = { mp5: true };
+        var equippedGun = 'mp5';
+        var bossBestDamage = 0;
+        var bossLocalKey = '';
+        function gunById(id) {
+          for (var i = 0; i < GUNS.length; i++) if (GUNS[i].id === id) return GUNS[i];
+          return GUNS[0];
+        }
+        function bossStorageKey() {
+          var who = myUid || currentPlayerName().toLowerCase() || 'runner';
+          return 'jd-boss:' + who;
+        }
+        function loadBossLocal(force) {
+          var key = bossStorageKey();
+          if (!force && key === bossLocalKey) return;
+          bossLocalKey = key;
+          ownedGuns = { mp5: true };
+          equippedGun = 'mp5';
+          bossBestDamage = 0;
+          try {
+            var raw = window.localStorage.getItem(key);
+            if (raw) {
+              var data = JSON.parse(raw);
+              if (data && Array.isArray(data.guns)) {
+                data.guns.forEach(function (id) { if (gunById(id).id === id) ownedGuns[id] = true; });
+              }
+              if (data && ownedGuns[data.equipped]) equippedGun = data.equipped;
+              if (data && data.bestDamage > 0) bossBestDamage = Math.floor(data.bestDamage);
+            }
+          } catch (e) { /* local save is best-effort */ }
+        }
+        function saveBossLocal() {
+          try {
+            window.localStorage.setItem(bossLocalKey || bossStorageKey(), JSON.stringify({
+              guns: GUNS.filter(function (g) { return ownedGuns[g.id]; }).map(function (g) { return g.id; }),
+              equipped: equippedGun,
+              bestDamage: bossBestDamage
+            }));
+          } catch (e) { /* local save is best-effort */ }
+        }
+        function bossUnlocked() { return hiScore >= BOSS_UNLOCK_SCORE; }
+        function updateBossMenu() {
+          loadBossLocal(false);
+          var btn = document.getElementById('bossBtn');
+          if (btn) {
+            var unlocked = bossUnlocked();
+            btn.textContent = unlocked ? '\uD83D\uDE81 BOSS' : '\uD83D\uDE81 BOSS \uD83D\uDD12' + BOSS_UNLOCK_SCORE;
+            btn.classList.toggle('locked', !unlocked);
+            btn.disabled = !currentPlayerName();
+            btn.setAttribute('aria-label', unlocked ? 'Play helicopter boss mode'
+              : 'Helicopter boss mode locked, reach ' + BOSS_UNLOCK_SCORE + ' score');
+          }
+          var bestEl = document.getElementById('weaponBestDamage');
+          if (bestEl) bestEl.textContent = bossBestDamage;
+          if (bossUnlocked()) {
+            var mm2 = document.getElementById('menuMsg');
+            if (mm2 && mm2.textContent.indexOf('\uD83D\uDD12') === 0) mm2.textContent = '';
+          }
+        }
         var runCoinsBanked = true; // nothing to bank before the first run
         var lastBankedCoins = 0;
         function skinById(id) {
@@ -2170,6 +2324,7 @@
           var btns = document.querySelectorAll('#menuScreen .start-btn');
           for (var i = 0; i < btns.length; i++) btns[i].disabled = !hasName;
           nameRequiredHint.hidden = hasName;
+          updateBossMenu();
         }
         /* True when a name is written; otherwise send the player back
            to the gate to write one first. */
@@ -2368,6 +2523,7 @@
           }
         }
         function pendingCoins() {
+          if (gameMode === 'boss') return bossCoinsBanked ? 0 : bossCoinsEarned();
           return runCoinsBanked ? 0 : Math.floor(score / POINTS_PER_COIN);
         }
         function bankRunCoins() {
@@ -2433,6 +2589,33 @@
         function sfxSmash() { beep(220, 0.14, 'sawtooth', 0.055, 0, 70); beep(1400, 0.08, 'square', 0.025, 0.02, 500); }
         function sfxArrival() { beep(784, 0.12, 'triangle', 0.045); beep(1047, 0.2, 'triangle', 0.045, 0.11); }
         function sfxCrash() { beep(160, 0.3, 'sawtooth', 0.05); beep(90, 0.4, 'sawtooth', 0.045, 0.05); }
+        function sfxGun(id) {
+          if (!soundOn || !audioCtx) return;
+          var t = audioCtx.currentTime;
+          if (id === 'ak47') {
+            crackBurst(t, 0.09, 'lowpass', 900, 0.8, 0.20);
+            beep(150, 0.09, 'triangle', 0.07, 0, 60);
+          } else if (id === 'm416') {
+            crackBurst(t, 0.055, 'bandpass', 1500, 1.0, 0.15);
+            beep(220, 0.05, 'triangle', 0.045, 0, 90);
+          } else {
+            crackBurst(t, 0.04, 'bandpass', 2100, 1.1, 0.11);
+            beep(320, 0.04, 'triangle', 0.035, 0, 140);
+          }
+        }
+        function sfxExplosion(big) {
+          if (!soundOn || !audioCtx) return;
+          var t = audioCtx.currentTime;
+          crackBurst(t, big ? 0.34 : 0.22, 'lowpass', 520, 0.7, big ? 0.34 : 0.24);
+          beep(110, 0.32, 'sine', 0.11, 0, 34);
+          beep(64, 0.42, 'sine', 0.09, 0.02, 28);
+        }
+        function sfxHitMetal() { beep(1350 + Math.random() * 500, 0.05, 'square', 0.028, 0, 700); }
+        function sfxReload() {
+          beep(420, 0.05, 'square', 0.035); beep(260, 0.05, 'square', 0.04, 0.14);
+          beep(620, 0.06, 'square', 0.045, 0.3);
+        }
+        function sfxEmpty() { beep(900, 0.04, 'square', 0.03, 0, 500); }
         /* Fire breath: a roaring whoosh — filtered noise swelling up,
            holding, then dying away over the 3 seconds, under a low
            sawtooth growl. */
@@ -2586,6 +2769,11 @@
 
         /* ---------- game state ---------- */
         var state = 'menu'; // menu | running | over | paused
+        var gameMode = 'normal'; // normal | boss
+        var boss = null;
+        var bullets = [], bombs = [], bossFloaters = [];
+        var shootHeld = false, bossCoinsBanked = true;
+        function bossCoinsEarned() { return boss ? Math.floor(boss.damage / 25) : 0; }
         var score = 0;
         var hiScore = 0;
         var speed = 0;
@@ -2706,6 +2894,7 @@
           runCoinsBanked = false;
           lastBankedCoins = 0;
           runRecorded = false;
+          bullets = []; bombs = []; shootHeld = false;
         }
 
         function seedScenery() {
@@ -2983,6 +3172,9 @@
         function startGame() {
           if (!requireName()) return false; // write your name first
           if (!onlineHooks.entered) return false; // then choose Google or guest
+          gameMode = 'normal';
+          gameScreen.classList.remove('boss-mode');
+          document.getElementById('bossResults').hidden = true;
           closePanels();
           prepareRunner(equippedAnimal, equippedSkin); // baked before play, never mid-run
           try { ensureAudio(); if (audioCtx) ensureNoiseBuffer(); } catch (e) {}
@@ -2999,6 +3191,82 @@
           updateWalletUI();
           return true;
         }
+        function startBossGame() {
+          if (!requireName()) return false;
+          if (!onlineHooks.entered) return false;
+          if (!bossUnlocked()) {
+            var mm = document.getElementById('menuMsg');
+            if (mm) mm.textContent = '\uD83D\uDD12 ' + BOSS_UNLOCK_SCORE + ' · Best ' + hiScore;
+            beep(220, 0.11, 'square', 0.03, 0, 160);
+            updateBossMenu();
+            return false;
+          }
+          loadBossLocal(false);
+          closePanels();
+          prepareRunner(equippedAnimal, equippedSkin);
+          prepareBossSprites();
+          try { ensureAudio(); if (audioCtx) ensureNoiseBuffer(); } catch (e) {}
+          reset();
+          gameMode = 'boss';
+          bossCoinsBanked = false;
+          var gun = gunById(equippedGun);
+          boss = {
+            damage: 0, hearts: 3, invuln: 0, time: 0, phase: 1,
+            heliX: W * 0.68, heliY: Math.min(150, H * 0.32), heliVY: 0,
+            heliTargetY: Math.min(150, H * 0.32), heliMoveT: 0,
+            bombT: 1.6, ammoT: 2.2, smokeT: 0, hitFlash: 0, dodgeT: 0,
+            mag: gun.mag, reserve: 90, reloadT: 0, shotT: 0,
+            muzzle: 0, recoil: 0, shots: 0, hits: 0, dead: false
+          };
+          pickups = [];
+          state = 'running';
+          nameGate.hidden = true;
+          menuScreen.hidden = true;
+          gameScreen.hidden = false;
+          gameScreen.classList.add('boss-mode');
+          overlay.hidden = true;
+          overlayWardrobeBtn.hidden = true;
+          document.getElementById('bossResults').hidden = true;
+          hideCelebration();
+          pauseLabel.textContent = 'Pause';
+          resize();
+          boss.heliX = Math.max(W * 0.62, DINO_X + 240);
+          updateWalletUI();
+          showBanner('\uD83D\uDE81 BOSS', gun.name + ' · J / 🔫');
+          return true;
+        }
+        function bankBossCoins() {
+          if (bossCoinsBanked || !boss) return 0;
+          var amt = bossCoinsEarned();
+          walletCoins += amt;
+          lastBankedCoins = amt;
+          bossCoinsBanked = true;
+          if (boss.damage > bossBestDamage) bossBestDamage = Math.floor(boss.damage);
+          saveBossLocal();
+          updateWalletUI();
+          notifyOnline('coins', true);
+          return amt;
+        }
+        function bossGameOver() {
+          if (!boss || boss.dead) return;
+          boss.dead = true;
+          state = 'over';
+          dino.dead = true;
+          shootHeld = false;
+          shake = Math.max(shake, 22 * shakeScale);
+          var prevBest = bossBestDamage;
+          var banked = bankBossCoins();
+          sfxExplosion(true);
+          if (canVibrate) { try { navigator.vibrate([90, 50, 90]); } catch (e) {} }
+          burst(DINO_X + 28, GROUND_Y - dino.y - 26, 34,
+                ['#ff5d73', '#ffd23f', '#ff8c42', '#ffffff'], 250, 520, 3.6);
+          document.getElementById('bossDamageScore').textContent = Math.floor(boss.damage);
+          document.getElementById('bossResultsMeta').textContent =
+            (boss.damage > prevBest && prevBest > 0 ? '🎉 New best! · ' : '') +
+            'Best ' + bossBestDamage + ' · +' + banked + ' 🪙';
+          document.getElementById('bossResults').hidden = false;
+          updateBossMenu();
+        }
         function showMenu(message) {
           closePanels();
           state = 'menu';
@@ -3012,6 +3280,7 @@
           pauseLabel.textContent = 'Pause';
           if (message !== undefined) { wardrobeMsg.textContent = message; var mm = document.getElementById('menuMsg'); if (mm) mm.textContent = message; }
           updateWalletUI();
+          updateBossMenu();
           drawSkinPreviews();
           drawAnimalPreviews();
           renderLeaderboard();
@@ -3022,10 +3291,16 @@
         function quitToMenu() {
           var banked = 0;
           var rankInfo = null;
-          if (state === 'running' || state === 'paused' || state === 'over') {
+          var wasBoss = gameMode === 'boss';
+          if (wasBoss && (state === 'running' || state === 'paused' || state === 'over')) {
+            banked = bankBossCoins();
+          } else if (state === 'running' || state === 'paused' || state === 'over') {
             banked = bankRunCoins();
             rankInfo = recordRunScore();
           }
+          document.getElementById('bossResults').hidden = true;
+          gameScreen.classList.remove('boss-mode');
+          shootHeld = false;
           dino.dead = false;
           dino.ducking = false;
           dino.jumping = false;
@@ -3033,6 +3308,10 @@
           feverTime = 0; feverBoost = 0; feverGrace = 0; fireTime = 0;
           var bankedTotal = banked > 0 ? banked : lastBankedCoins;
           var message = bankedTotal > 0 ? '+' + bankedTotal + ' \uD83E\uDE99' : undefined;
+          if (wasBoss && boss) {
+            message = '🚁 ' + Math.floor(boss.damage) + ' DMG' +
+              (message ? ' · ' + message : '');
+          }
           if (rankInfo) {
             message = (message ? message + ' \u00b7 ' : '') +
               '\uD83C\uDFC6 #' + rankInfo.rank + rankInfo.totalText;
@@ -3304,6 +3583,7 @@
           if (state === 'menu') return; // the start page waits for Start
           ensureAudio();
           if (state === 'over') {
+            if (gameMode === 'boss') return; // results buttons decide
             if (!startGame()) return;
             doJump();
           } else if (state === 'running') {
@@ -3363,6 +3643,7 @@
                  Math.max(0.15, taper);
         }
         function pressFire() {
+          if (gameMode === 'boss') { shootHeld = true; return; }
           if (state !== 'running' || fireTime > 0) return;
           ensureAudio();
           if (fireCooldown > 0) {
@@ -3537,7 +3818,7 @@
           }
           var inFever = feverTime > 0;
           var canSmash = inFever || feverGrace > 0;
-          speed = Math.min(MAX_SPEED, speed + dt * 7.5);
+          speed = gameMode === 'boss' ? 340 : Math.min(MAX_SPEED, speed + dt * 7.5);
           var runSpeed = speed * (1 + 0.32 * feverBoost);
           distance += runSpeed * dt;
           groundOffset = (groundOffset + runSpeed * dt) % 1400;
@@ -3549,7 +3830,7 @@
           score += dt * runSpeed * 0.028 * (1 + 0.55 * feverBoost);
 
           var milestone = Math.floor(score / 100);
-          if (milestone > lastMilestone) {
+          if (gameMode !== 'boss' && milestone > lastMilestone) {
             lastMilestone = milestone;
             scoreFlashUntil = elapsed + 0.9;
             floater(DINO_X + 96, GROUND_Y - 138, (milestone * 100) + ' pts!', '#ffd23f', 19);
@@ -3604,6 +3885,8 @@
               });
             }
           }
+
+          if (gameMode === 'boss') { updateBoss(dt, runSpeed); return; }
 
           // embers streaming out with the flame
           if (fireTime > 0) {
@@ -3724,12 +4007,263 @@
           }
         }
 
+
+        /* ---------- helicopter boss mode ----------
+           One helicopter, unlimited health: the score is total damage.
+           It bobs/repositions, drops telegraphed bombs to dodge like
+           trees, and escalates with damage taken: faster bomb patterns
+           and smarter dodging of incoming bullets. Stars become ammo. */
+        function gunPos() {
+          var bottom = GROUND_Y - dino.y;
+          if (dino.ducking && !dino.jumping) return { x: DINO_X + 58, y: bottom - 24 };
+          return { x: DINO_X + 46, y: bottom - 34 };
+        }
+        function bossPhaseFor(damage) {
+          return Math.min(5, 1 + Math.floor(damage / 600));
+        }
+        function startReload() {
+          var gun = gunById(equippedGun);
+          if (!boss || boss.reloadT > 0 || boss.mag >= gun.mag || boss.reserve <= 0) return;
+          boss.reloadT = gun.reload;
+          sfxReload();
+        }
+        function fireGun() {
+          var gun = gunById(equippedGun);
+          if (boss.mag <= 0) {
+            sfxEmpty();
+            boss.shotT = 0.28;
+            startReload();
+            if (boss.reserve <= 0) {
+              floater(DINO_X + 60, GROUND_Y - dino.y - 92, 'NO AMMO!', '#ff5d73', 18);
+            }
+            return;
+          }
+          boss.mag--;
+          boss.shots++;
+          boss.shotT = 1 / gun.rate;
+          boss.muzzle = 0.055;
+          boss.recoil = gun.kick;
+          var gp = gunPos();
+          var ang = Math.atan2(boss.heliY - gp.y, boss.heliX - gp.x) +
+                    (Math.random() - 0.5) * 2 * gun.spread;
+          var spd = 980;
+          bullets.push({
+            x: gp.x + Math.cos(ang) * 34, y: gp.y + Math.sin(ang) * 34,
+            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+            damage: gun.damage, life: 0
+          });
+          if (bullets.length > 90) bullets.splice(0, bullets.length - 90);
+          sfxGun(gun.id);
+          if (boss.mag === 0) startReload();
+        }
+        function explodeBomb(b) {
+          var ex = b.x, ey = GROUND_Y - 4;
+          burst(ex, ey - 8, 30, ['#ffd23f', '#ff8c42', '#f2542d', '#3a3a3a', '#ffffff'],
+                300, 620, 4);
+          shockwaves.push({ x: ex, life: 0, delay: 0, maxLife: 0.45, strength: 0.9 });
+          shake = Math.max(shake, 15 * shakeScale);
+          sfxExplosion(false);
+          if (canVibrate) { try { navigator.vibrate(45); } catch (e) {} }
+          var cx = DINO_X + 27, cy = GROUND_Y - dino.y - 24;
+          var dist = Math.hypot(cx - ex, cy - ey);
+          if (dist < 48 && boss.invuln <= 0 && !boss.dead) {
+            boss.hearts--;
+            boss.invuln = 1.4;
+            shake = Math.max(shake, 22 * shakeScale);
+            floater(cx, cy - 52, boss.hearts > 0 ? '💔 ' + boss.hearts : '💥',
+                    '#ff5d73', 22);
+            burst(cx, cy, 22, ['#ff5d73', '#ffffff', '#ffd23f'], 220, 520, 3.4);
+            if (canVibrate) { try { navigator.vibrate([70, 40, 70]); } catch (e) {} }
+            if (boss.hearts <= 0) bossGameOver();
+          } else if (dist < 92 && !boss.dead) {
+            floater(cx, cy - 52, 'CLOSE!', '#4cc9f0', 16);
+          }
+        }
+        function updateBoss(dt, runSpeed) {
+          if (!boss || boss.dead) return;
+          var gun = gunById(equippedGun);
+          boss.time += dt;
+          boss.invuln = Math.max(0, boss.invuln - dt);
+          boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+          boss.muzzle = Math.max(0, boss.muzzle - dt);
+          boss.recoil *= Math.exp(-dt * 14);
+          boss.dodgeT = Math.max(0, boss.dodgeT - dt);
+          boss.shotT -= dt;
+          if (boss.reloadT > 0) {
+            boss.reloadT -= dt;
+            if (boss.reloadT <= 0) {
+              var need = gun.mag - boss.mag;
+              var take = Math.min(need, boss.reserve);
+              boss.mag += take;
+              boss.reserve -= take;
+            }
+          }
+          if (shootHeld && boss.reloadT <= 0 && boss.shotT <= 0) fireGun();
+
+          /* helicopter movement: bob + reposition, faster when angry */
+          boss.heliMoveT -= dt;
+          var topY = 74;
+          var botY = Math.max(topY + 40, Math.min(GROUND_Y - 190, 430));
+          if (boss.heliMoveT <= 0) {
+            boss.heliMoveT = Math.max(0.8, 2.2 - boss.phase * 0.28) + Math.random() * 0.8;
+            boss.heliTargetY = topY + Math.random() * (botY - topY);
+          }
+          var bob = Math.sin(boss.time * (2.1 + boss.phase * 0.35)) * 13;
+          var desiredY = boss.heliTargetY + bob;
+          var vyCap = 150 + boss.phase * 65;
+          boss.heliVY += Math.max(-900 * dt, Math.min(900 * dt,
+            (desiredY - boss.heliY) * 3.2 * dt * 4 - boss.heliVY * dt * 2.2));
+          boss.heliVY = Math.max(-vyCap - 260, Math.min(vyCap + 260, boss.heliVY));
+          boss.heliY += boss.heliVY * dt;
+          if (boss.heliY < topY - 18) { boss.heliY = topY - 18; boss.heliVY = Math.abs(boss.heliVY) * 0.5; }
+          if (boss.heliY > botY + 26) { boss.heliY = botY + 26; boss.heliVY = -Math.abs(boss.heliVY) * 0.5; }
+          var baseX = Math.max(W * 0.64, DINO_X + 250);
+          boss.heliX = Math.min(W - 84, baseX + Math.sin(boss.time * 0.55) * Math.min(54, W * 0.06));
+
+          /* smarter dodging: read incoming bullet lines and strafe */
+          if (boss.phase >= 2 && boss.dodgeT <= 0) {
+            for (var bi = 0; bi < bullets.length; bi++) {
+              var bl = bullets[bi];
+              if (bl.vx <= 0) continue;
+              var tHit = (boss.heliX - bl.x) / bl.vx;
+              if (tHit < 0.05 || tHit > 0.55) continue;
+              var predY = bl.y + bl.vy * tHit;
+              if (Math.abs(predY - boss.heliY) < 48) {
+                var evadeChance = 0.30 + boss.phase * 0.13;
+                if (Math.random() < evadeChance) {
+                  var dir = predY <= boss.heliY ? 1 : -1;
+                  if (boss.heliY < topY + 36) dir = 1;
+                  if (boss.heliY > botY - 10) dir = -1;
+                  boss.heliVY = dir * (300 + boss.phase * 85);
+                  boss.heliTargetY = Math.max(topY,
+                    Math.min(botY, boss.heliY + dir * (90 + boss.phase * 22)));
+                  boss.dodgeT = Math.max(0.32, 1.05 - boss.phase * 0.15);
+                } else {
+                  boss.dodgeT = 0.18;
+                }
+                break;
+              }
+            }
+          }
+
+          /* bullets */
+          for (var i = bullets.length - 1; i >= 0; i--) {
+            var bu = bullets[i];
+            bu.life += dt;
+            bu.x += bu.vx * dt;
+            bu.y += bu.vy * dt;
+            if (bu.x > W + 40 || bu.y < -40 || bu.y > GROUND_Y + 10 || bu.life > 1.6) {
+              bullets.splice(i, 1);
+              continue;
+            }
+            if (Math.abs(bu.x - boss.heliX) < 74 && Math.abs(bu.y - boss.heliY) < 31) {
+              bullets.splice(i, 1);
+              boss.hits++;
+              boss.damage += bu.damage;
+              boss.hitFlash = 0.09;
+              floater(bu.x, bu.y - 26, '-' + bu.damage, '#ffd23f', 17);
+              burst(bu.x, bu.y, 9, ['#ffd23f', '#ff8c42', '#ffffff', '#8d99ae'],
+                    170, 420, 2.8);
+              sfxHitMetal();
+              var newPhase = bossPhaseFor(boss.damage);
+              if (newPhase > boss.phase) {
+                boss.phase = newPhase;
+                showBanner('⚠️ DANGER ' + boss.phase, 'Faster bombs!');
+                shake = Math.max(shake, 12 * shakeScale);
+                sfxFever();
+              }
+            }
+          }
+
+          /* bombs: telegraphed arcs to dodge like trees */
+          boss.bombT -= dt;
+          if (boss.bombT <= 0) {
+            var interval = Math.max(0.68, 1.85 - (boss.phase - 1) * 0.26);
+            boss.bombT = interval * (0.82 + Math.random() * 0.4);
+            var count = boss.phase >= 5 ? 3 : boss.phase >= 3 ? 2 : 1;
+            for (var n = 0; n < count; n++) {
+              var aimErr = Math.max(18, 105 - boss.phase * 17);
+              var targetX = DINO_X + 27 + (n - (count - 1) / 2) * 92 +
+                            (Math.random() - 0.5) * 2 * aimErr;
+              targetX = Math.max(24, Math.min(W - 24, targetX));
+              var fallT = Math.sqrt(Math.max(0.2,
+                2 * (GROUND_Y - boss.heliY) / 920));
+              bombs.push({
+                x: boss.heliX - 18, y: boss.heliY + 28,
+                vx: (targetX - (boss.heliX - 18)) / fallT,
+                vy: 30, targetX: targetX, rot: 0
+              });
+            }
+            beep(520, 0.14, 'sine', 0.035, 0, 180); // bomb whistle cue
+          }
+          var db = dinoBox();
+          for (i = bombs.length - 1; i >= 0; i--) {
+            var bo = bombs[i];
+            bo.vy += 920 * dt;
+            bo.x += bo.vx * dt;
+            bo.y += bo.vy * dt;
+            bo.rot += dt * 3;
+            var direct = bo.x > db.x - 8 && bo.x < db.x + db.w + 8 &&
+                         bo.y > db.y - 8 && bo.y < db.y + db.h + 8;
+            if (direct || bo.y >= GROUND_Y - 6) {
+              bombs.splice(i, 1);
+              explodeBomb(bo);
+              if (boss.dead) return;
+            }
+          }
+
+          /* ammo pickups (stars become ammo in boss mode) */
+          boss.ammoT -= dt;
+          if (boss.ammoT <= 0) {
+            boss.ammoT = 4.2 + Math.random() * 1.6;
+            pickups.push({
+              x: W + 50, h: Math.random() < 0.5 ? 36 : 112,
+              phase: Math.random() * Math.PI * 2, taken: false, ammo: true
+            });
+          }
+          for (i = pickups.length - 1; i >= 0; i--) {
+            var pk = pickups[i];
+            pk.x -= runSpeed * dt;
+            if (pk.x < -40) { pickups.splice(i, 1); continue; }
+            var py = GROUND_Y - pk.h + Math.sin(elapsed * 3.2 + pk.phase) * 4;
+            if (pk.x > db.x - 14 && pk.x < db.x + db.w + 14 &&
+                py > db.y - 14 && py < db.y + db.h + 14) {
+              pickups.splice(i, 1);
+              boss.reserve += 30;
+              floater(pk.x, py - 20, '+30 AMMO', '#80ed99', 17);
+              burst(pk.x, py, 12, ['#80ed99', '#ffd23f', '#ffffff'], 130, 180, 2.8);
+              sfxCoin(4);
+              if (boss.mag === 0) startReload();
+            }
+          }
+
+          /* visual damage: smoke, then fire — but it never dies */
+          if (boss.damage > 300) {
+            boss.smokeT -= dt;
+            if (boss.smokeT <= 0) {
+              boss.smokeT = boss.damage > 1400 ? 0.035 : boss.damage > 800 ? 0.07 : 0.13;
+              var fiery = boss.damage > 1400;
+              effects.push({
+                x: boss.heliX - 10 + Math.random() * 44,
+                y: boss.heliY - 18 + Math.random() * 22,
+                vx: -70 - Math.random() * 70, vy: -46 - Math.random() * 55,
+                life: 0, maxLife: 0.8 + Math.random() * 0.5,
+                r: 4 + Math.random() * 6,
+                color: fiery && Math.random() < 0.55
+                  ? ['#ffd23f', '#ff8c42', '#f2542d'][Math.floor(Math.random() * 3)]
+                  : 'rgba(58,64,74,0.72)',
+                grav: -120, rect: false, rot: 0
+              });
+            }
+          }
+        }
+
         /* Persistent banner at the head of the stage for the whole of
            Fever (plus its easing / cooling tail), so anyone watching
            knows the dino is in Fever mode — not just at the start. */
         function updateFeverBanner() {
           var mode = '';
-          if (state === 'running' || state === 'paused') {
+          if (gameMode !== 'boss' && (state === 'running' || state === 'paused')) {
             if (feverTime > FEVER_TAPER) mode = 'fever';
             else if (feverTime > 0) mode = 'ending';
             else if (feverGrace > 0) mode = 'cooling';
@@ -3938,6 +4472,7 @@
 
         function buildWardrobe() {
           buildAnimals();
+          buildWeapons();
           buildSkinGrid();
           updateWalletUI();
           drawSkinPreviews();
@@ -3983,6 +4518,8 @@
           }
           coinChipLabel = '';
           updateCoinChip();
+          updateBossMenu();
+          updateWeaponUI();
           var browsing = animalById(browsingAnimal);
           skinHeadingEl.textContent = browsing.name + ' skins';
           skinNoteEl.textContent = ownedAnimals[browsingAnimal]
@@ -4029,6 +4566,163 @@
                 : 'Need ' + (skin.price - walletCoins) + ' more \uD83E\uDE99';
             }
           }
+        }
+
+        /* ---------- weapon shop ---------- */
+        var weaponCards = {};
+        function drawGunShape(g, gun, x, y, scale, angle) {
+          g.save();
+          g.translate(x, y);
+          g.rotate(angle || 0);
+          g.scale(scale, scale);
+          g.lineJoin = 'round';
+          // stock + body + barrel, distinct per gun
+          g.fillStyle = gun.color;
+          g.beginPath();
+          if (gun.id === 'ak47') {
+            g.moveTo(-34, -2); g.lineTo(-18, -7); g.lineTo(16, -7); g.lineTo(44, -4);
+            g.lineTo(44, 1); g.lineTo(18, 3); g.lineTo(8, 14); g.lineTo(1, 15);
+            g.lineTo(-3, 4); g.lineTo(-14, 4); g.lineTo(-18, 13); g.lineTo(-25, 12);
+            g.lineTo(-24, 2); g.lineTo(-34, 5);
+          } else if (gun.id === 'm416') {
+            g.moveTo(-32, -6); g.lineTo(-14, -6); g.lineTo(20, -6); g.lineTo(46, -4);
+            g.lineTo(46, 0); g.lineTo(20, 2); g.lineTo(10, 13); g.lineTo(3, 13);
+            g.lineTo(-1, 3); g.lineTo(-12, 3); g.lineTo(-16, 12); g.lineTo(-22, 11);
+            g.lineTo(-20, 1); g.lineTo(-32, 2);
+          } else {
+            g.moveTo(-24, -5); g.lineTo(14, -5); g.lineTo(34, -3); g.lineTo(34, 1);
+            g.lineTo(14, 3); g.lineTo(6, 15); g.lineTo(-1, 15); g.lineTo(-4, 4);
+            g.lineTo(-14, 4); g.lineTo(-16, 11); g.lineTo(-21, 10); g.lineTo(-19, 1);
+          }
+          g.closePath(); g.fill();
+          g.strokeStyle = 'rgba(10,16,24,0.55)'; g.lineWidth = 1.6; g.stroke();
+          g.fillStyle = gun.accent;
+          if (gun.id === 'ak47') g.fillRect(-16, -10, 30, 4);
+          else if (gun.id === 'm416') { g.fillRect(-4, -13, 16, 6); g.fillRect(24, -9, 18, 3); }
+          else g.fillRect(-18, -9, 24, 4);
+          g.fillStyle = '#141a22';
+          g.fillRect(gun.id === 'mp5' ? 32 : 42, -4, 5, 5);
+          g.restore();
+        }
+        function buildWeapons() {
+          var grid = document.getElementById('weaponGrid');
+          if (!grid || grid.children.length) return;
+          GUNS.forEach(function (gun) {
+            var card = document.createElement('article');
+            card.className = 'skin-card weapon-card';
+            var dmgPct = Math.round(gun.damage / 20 * 100);
+            var spdPct = Math.round(gun.rate / 9 * 100);
+            card.innerHTML =
+              '<div class="skin-preview"><canvas role="img" aria-label="' + gun.name + ' preview"></canvas>' +
+              '<span class="skin-badge"></span></div>' +
+              '<div class="skin-body"><h3 class="skin-name">' + gun.name + '</h3>' +
+              '<p class="stat-bars">DMG ' + gun.damage +
+              '<span class="stat-bar"><i style="width:' + dmgPct + '%"></i></span><br>' +
+              'SPD ' + gun.rate + '/s' +
+              '<span class="stat-bar"><i style="width:' + spdPct + '%"></i></span><br>' +
+              'MAG ' + gun.mag + '</p>' +
+              '<p class="skin-need"></p>' +
+              '<button class="skin-btn" type="button"></button></div>';
+            grid.appendChild(card);
+            var entry = {
+              card: card,
+              badge: card.querySelector('.skin-badge'),
+              need: card.querySelector('.skin-need'),
+              btn: card.querySelector('.skin-btn'),
+              canvas: card.querySelector('canvas')
+            };
+            weaponCards[gun.id] = entry;
+            entry.btn.addEventListener('click', function () { onGunAction(gun.id); });
+          });
+        }
+        function drawWeaponPreviews() {
+          GUNS.forEach(function (gun) {
+            var entry = weaponCards[gun.id];
+            if (!entry) return;
+            var cv = entry.canvas;
+            var rect = cv.getBoundingClientRect();
+            if (rect.width < 10) return;
+            var dpr = Math.min(2, window.devicePixelRatio || 1);
+            cv.width = Math.round(rect.width * dpr);
+            cv.height = Math.round(rect.height * dpr);
+            var g = cv.getContext('2d');
+            g.setTransform(cv.width / 170, 0, 0, cv.height / 95, 0, 0);
+            var grad = g.createLinearGradient(0, 0, 0, 95);
+            grad.addColorStop(0, '#3d5269'); grad.addColorStop(1, '#16222e');
+            g.fillStyle = grad; g.fillRect(0, 0, 170, 95);
+            g.fillStyle = 'rgba(255,210,63,0.16)';
+            g.beginPath(); g.ellipse(85, 50, 72, 30, 0, 0, Math.PI * 2); g.fill();
+            drawGunShape(g, gun, 85, 46, 1.55, -0.06);
+          });
+        }
+        function updateWeaponUI() {
+          loadBossLocal(false);
+          var wc = document.getElementById('weaponCoins');
+          if (wc) wc.textContent = walletCoins;
+          var bestEl = document.getElementById('weaponBestDamage');
+          if (bestEl) bestEl.textContent = bossBestDamage;
+          if (bossUnlocked()) {
+            var mm2 = document.getElementById('menuMsg');
+            if (mm2 && mm2.textContent.indexOf('\uD83D\uDD12') === 0) mm2.textContent = '';
+          }
+          GUNS.forEach(function (gun) {
+            var entry = weaponCards[gun.id];
+            if (!entry) return;
+            var owned = !!ownedGuns[gun.id];
+            var equipped = equippedGun === gun.id;
+            entry.card.classList.toggle('equipped', equipped);
+            entry.badge.textContent = equipped ? '\u2713'
+              : owned ? (gun.price === 0 ? 'FREE' : 'OWNED') : '\uD83E\uDE99 ' + gun.price;
+            if (equipped) {
+              entry.btn.className = 'skin-btn is-equipped';
+              entry.btn.innerHTML = '&#10003; On';
+              entry.need.textContent = '';
+            } else if (owned) {
+              entry.btn.className = 'skin-btn equip';
+              entry.btn.textContent = 'Equip';
+              entry.need.textContent = '';
+            } else {
+              var afford = walletCoins >= gun.price;
+              entry.btn.className = 'skin-btn buy' + (afford ? '' : ' cant-afford');
+              entry.btn.innerHTML = COIN_SVG + gun.price;
+              entry.need.textContent = afford ? ''
+                : 'Need ' + (gun.price - walletCoins) + ' more \uD83E\uDE99';
+            }
+            entry.btn.setAttribute('aria-pressed', equipped ? 'true' : 'false');
+            entry.btn.setAttribute('aria-label',
+              (equipped ? gun.name + ' equipped' : owned ? 'Equip ' + gun.name
+               : 'Buy ' + gun.name + ' for ' + gun.price + ' coins'));
+          });
+        }
+        function onGunAction(id) {
+          ensureAudio();
+          loadBossLocal(false);
+          var gun = gunById(id);
+          var msg = document.getElementById('weaponMsg');
+          if (equippedGun === id) return;
+          if (ownedGuns[id]) {
+            equippedGun = id;
+            saveBossLocal();
+            if (msg) msg.textContent = '\u2713 ' + gun.name;
+            beep(880, 0.09, 'sine', 0.045);
+            beep(1320, 0.14, 'sine', 0.04, 0.08);
+          } else if (walletCoins >= gun.price) {
+            walletCoins -= gun.price;
+            ownedGuns[id] = true;
+            equippedGun = id;
+            saveBossLocal();
+            if (msg) msg.textContent = '\uD83C\uDF89 ' + gun.name + '!';
+            sfxFever();
+            if (canVibrate) { try { navigator.vibrate(40); } catch (e) {} }
+            notifyOnline('gun-unlock', true); // coins save via existing profile
+          } else {
+            var short = gun.price - walletCoins;
+            if (msg) msg.textContent = 'Need \uD83E\uDE99 ' + short + ' more';
+            beep(220, 0.11, 'square', 0.03, 0, 160);
+            shakeCard(weaponCards[id]);
+          }
+          updateWalletUI();
+          updateWeaponUI();
         }
 
         function onSkinAction(id) {
@@ -6780,6 +7474,151 @@
             prepareRunner(animalId, skinId);
           }, 60);
         }
+
+        /* ---------- boss sprites (pre-baked) ---------- */
+        function drawHeliShape(g, tier, flash, rotor) {
+          g.save();
+          g.translate(90, 52);
+          g.lineJoin = 'round';
+          var body = flash ? '#c96a5a' : tier >= 2 ? '#5d4a3a' : '#3f5a46';
+          var dark = flash ? '#c1121f' : '#22312a';
+          // tail boom + tail rotor (nose points left, toward runner)
+          g.fillStyle = body;
+          g.beginPath();
+          g.moveTo(28, -6); g.lineTo(84, -16); g.lineTo(86, -4); g.lineTo(30, 8);
+          g.closePath(); g.fill();
+          g.fillStyle = dark;
+          g.fillRect(80, -30, 7, 30);
+          g.save();
+          g.translate(84, -15); g.rotate(rotor * 2.4);
+          g.fillRect(-2, -17, 4, 34);
+          g.restore();
+          // body
+          g.fillStyle = body;
+          g.beginPath();
+          g.ellipse(-6, 0, 58, 30, 0, 0, Math.PI * 2);
+          g.fill();
+          g.strokeStyle = 'rgba(10,16,24,0.5)'; g.lineWidth = 2.5; g.stroke();
+          // cockpit glass
+          g.fillStyle = flash ? '#ffe9a8' : '#9fd8ef';
+          g.beginPath();
+          g.ellipse(-38, -8, 24, 17, -0.25, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.75)';
+          g.beginPath(); g.ellipse(-46, -15, 10, 6, -0.5, 0, Math.PI * 2); g.fill();
+          // stripe + door + gun pod
+          g.fillStyle = '#e63950'; g.fillRect(-52, 12, 92, 7);
+          g.strokeStyle = 'rgba(10,16,24,0.45)'; g.lineWidth = 2;
+          g.strokeRect(-8, -16, 34, 34);
+          g.fillStyle = dark;
+          g.fillRect(-58, 20, 30, 9);
+          g.fillRect(-70, 23, 14, 4);
+          // skids
+          g.strokeStyle = dark; g.lineWidth = 4; g.lineCap = 'round';
+          g.beginPath();
+          g.moveTo(-42, 26); g.lineTo(-34, 40); g.moveTo(28, 26); g.lineTo(20, 40);
+          g.moveTo(-52, 42); g.lineTo(38, 42);
+          g.stroke();
+          // mast + main rotor (blur disc + blades)
+          g.fillStyle = dark; g.fillRect(-8, -42, 9, 16);
+          g.save();
+          g.globalAlpha = 0.20; g.fillStyle = '#14202e';
+          g.beginPath(); g.ellipse(-4, -44, 88, 7, 0, 0, Math.PI * 2); g.fill();
+          g.restore();
+          g.save();
+          g.translate(-4, -44); g.rotate(Math.sin(rotor) * 0.06);
+          g.fillStyle = 'rgba(20,32,46,0.88)';
+          var bl = 84 * Math.abs(Math.cos(rotor)) + 18;
+          g.fillRect(-bl, -2.5, bl * 2, 5);
+          g.restore();
+          // damage scorch marks by tier
+          if (tier >= 1) {
+            g.fillStyle = 'rgba(20,16,12,0.55)';
+            g.beginPath(); g.ellipse(18, -8, 15, 9, 0.4, 0, Math.PI * 2); g.fill();
+            g.beginPath(); g.ellipse(-18, 14, 11, 7, -0.3, 0, Math.PI * 2); g.fill();
+          }
+          if (tier >= 2) {
+            g.fillStyle = 'rgba(20,16,12,0.7)';
+            g.beginPath(); g.ellipse(34, 8, 17, 11, 0.2, 0, Math.PI * 2); g.fill();
+            g.strokeStyle = 'rgba(20,16,12,0.8)'; g.lineWidth = 2;
+            g.beginPath();
+            g.moveTo(-30, -22); g.lineTo(-18, -8); g.lineTo(-28, 4); g.lineTo(-14, 16);
+            g.stroke();
+          }
+          g.restore();
+        }
+        function heliSprite(tier, flash, rotorFrame) {
+          var key = 'heli:' + tier + ':' + (flash ? 1 : 0) + ':' + rotorFrame;
+          if (spriteCache[key]) return spriteCache[key];
+          var c = makeCanvas(360, 210), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          drawHeliShape(g, tier, flash, rotorFrame * 1.7);
+          spriteCache[key] = c;
+          return c;
+        }
+        function bombSprite() {
+          if (spriteCache.bomb) return spriteCache.bomb;
+          var c = makeCanvas(72, 96), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          g.translate(18, 24);
+          g.fillStyle = '#2b2f36';
+          g.beginPath(); g.ellipse(0, 2, 11, 16, 0, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#e63950'; g.fillRect(-11, -4, 22, 6);
+          g.fillStyle = '#ffd23f';
+          g.beginPath(); g.arc(0, 10, 4, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#4a5568';
+          g.beginPath();
+          g.moveTo(-4, -13); g.lineTo(-14, -23); g.lineTo(-3, -21); g.lineTo(0, -15);
+          g.lineTo(3, -21); g.lineTo(14, -23); g.lineTo(4, -13);
+          g.closePath(); g.fill();
+          spriteCache.bomb = c;
+          return c;
+        }
+        function ammoSprite() {
+          if (spriteCache.ammo) return spriteCache.ammo;
+          var c = makeCanvas(128, 128), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          g.translate(32, 32);
+          var glow = g.createRadialGradient(0, 0, 2, 0, 0, 30);
+          glow.addColorStop(0, 'rgba(128,237,153,0.85)');
+          glow.addColorStop(1, 'rgba(128,237,153,0)');
+          g.fillStyle = glow; g.fillRect(-32, -32, 64, 64);
+          g.fillStyle = '#3f5a2e';
+          g.beginPath();
+          if (g.roundRect) g.roundRect(-17, -11, 34, 24, 4); else g.rect(-17, -11, 34, 24);
+          g.fill();
+          g.strokeStyle = '#1d2b14'; g.lineWidth = 2; g.stroke();
+          g.fillStyle = '#2c4020'; g.fillRect(-17, -11, 34, 7);
+          g.fillStyle = '#ffd23f';
+          [-9, 0, 9].forEach(function (x) {
+            g.fillRect(x - 2.5, -6, 5, 12);
+            g.beginPath();
+            g.moveTo(x - 2.5, -6); g.lineTo(x, -11); g.lineTo(x + 2.5, -6);
+            g.closePath(); g.fill();
+          });
+          spriteCache.ammo = c;
+          return c;
+        }
+        function gunSprite(id) {
+          var key = 'gun:' + id;
+          if (spriteCache[key]) return spriteCache[key];
+          var c = makeCanvas(220, 90), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          drawGunShape(g, gunById(id), 55, 24, 1.15, 0);
+          spriteCache[key] = c;
+          return c;
+        }
+        function prepareBossSprites() {
+          for (var tier = 0; tier < 3; tier++) {
+            for (var f = 0; f < 4; f++) {
+              heliSprite(tier, false, f);
+              heliSprite(tier, true, f);
+            }
+          }
+          bombSprite(); ammoSprite();
+          GUNS.forEach(function (gun) { gunSprite(gun.id); });
+        }
+
         function prepareCommonSprites() {
           starSprite(); flameGlowSprite(); moonSprite();
           cloudSprite(false); cloudSprite(true);
@@ -6808,6 +7647,7 @@
             tasks.push(function () { bakeSceneLayer(sc, 'mid'); });
           });
           tasks.push(prepareCommonSprites);
+          tasks.push(prepareBossSprites);
           tasks.push(function () { prepareRunner(equippedAnimal, equippedSkin); });
           tasks.push(function () { drawAnimalPreviews(); drawSkinPreviews(); });
           var i = 0, started = Date.now(), finished = false;
@@ -7037,15 +7877,16 @@
             ctx.restore();
           }
 
-          // golden star pickups: pre-baked glow+star sprite
-          var starSpr = starSprite();
+          // golden star pickups (ammo boxes in boss mode)
+          var starSpr = gameMode === 'boss' ? ammoSprite() : starSprite();
           for (i = 0; i < pickups.length; i++) {
             var pk = pickups[i];
             var py = GROUND_Y - pk.h + Math.sin(elapsed * 3.2 + pk.phase) * 4;
             var pulse = 1 + Math.sin(elapsed * 5 + pk.phase) * 0.12;
             ctx.save();
             ctx.translate(pk.x, py);
-            ctx.rotate(Math.sin(elapsed * 2.4 + pk.phase) * 0.35);
+            ctx.rotate(gameMode === 'boss' ? Math.sin(elapsed * 2.4 + pk.phase) * 0.12
+                                           : Math.sin(elapsed * 2.4 + pk.phase) * 0.35);
             var ss = 62 * pulse;
             ctx.drawImage(starSpr, -ss / 2, -ss / 2, ss, ss);
             ctx.restore();
@@ -7078,8 +7919,87 @@
             }
           }
 
+          if (gameMode === 'boss' && boss && state !== 'menu') {
+            // bomb target telegraphs on the ground: dodge the red ring
+            for (i = 0; i < bombs.length; i++) {
+              var tb = bombs[i];
+              var tLeft = Math.max(0, (GROUND_Y - tb.y) / Math.max(160, tb.vy));
+              ctx.save();
+              ctx.globalAlpha = 0.35 + 0.4 * Math.abs(Math.sin(elapsed * 9));
+              ctx.strokeStyle = '#e63950';
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.ellipse(tb.targetX, GROUND_Y + 6, 34, 7, 0, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.globalAlpha *= 0.5;
+              ctx.fillStyle = '#e63950';
+              ctx.beginPath();
+              ctx.ellipse(tb.targetX, GROUND_Y + 6, 12, 3.5, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+            var bSpr = bombSprite();
+            for (i = 0; i < bombs.length; i++) {
+              var bb = bombs[i];
+              ctx.save();
+              ctx.translate(bb.x, bb.y);
+              ctx.rotate(Math.atan2(bb.vy, bb.vx) + Math.PI / 2);
+              ctx.drawImage(bSpr, -18, -24, 36, 48);
+              ctx.restore();
+            }
+            // helicopter (unlimited health; smoke/fire show damage)
+            var tier = boss.damage > 1400 ? 2 : boss.damage > 500 ? 1 : 0;
+            var rotorFrame = Math.floor(elapsed * 18) % 4;
+            var heliSpr = heliSprite(tier, boss.hitFlash > 0, rotorFrame);
+            ctx.save();
+            ctx.globalAlpha = 0.18;
+            ctx.fillStyle = '#14202e';
+            ctx.beginPath();
+            ctx.ellipse(boss.heliX, GROUND_Y + 7, 72, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            ctx.drawImage(heliSpr, boss.heliX - 90, boss.heliY - 52, 180, 105);
+          }
+
+          if (gameMode === 'boss' && boss && boss.invuln > 0 &&
+              Math.floor(elapsed * 14) % 2 === 0) ctx.globalAlpha = 0.35;
           drawDino(css(skinById(equippedSkin).body), eyeBg);
+          ctx.globalAlpha = 1;
           drawFlame();
+          if (gameMode === 'boss' && boss && state !== 'menu' && !dino.dead) {
+            var gp3 = gunPos();
+            var gAng = Math.atan2(boss.heliY - gp3.y, boss.heliX - gp3.x);
+            var rec = boss.recoil || 0;
+            ctx.save();
+            ctx.translate(gp3.x - Math.cos(gAng) * rec, gp3.y - Math.sin(gAng) * rec);
+            ctx.rotate(gAng);
+            ctx.drawImage(gunSprite(equippedGun), -16, -12, 80, 33);
+            if (boss.muzzle > 0) {
+              ctx.globalAlpha = Math.min(1, boss.muzzle / 0.055);
+              ctx.fillStyle = '#ffd23f';
+              ctx.beginPath();
+              ctx.moveTo(30, 0); ctx.lineTo(48, -6); ctx.lineTo(43, 0);
+              ctx.lineTo(48, 6); ctx.closePath(); ctx.fill();
+              ctx.fillStyle = '#fff3b0';
+              ctx.beginPath(); ctx.arc(34, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+            // tracers
+            ctx.save();
+            ctx.lineCap = 'round';
+            for (i = 0; i < bullets.length; i++) {
+              var bu2 = bullets[i];
+              ctx.strokeStyle = 'rgba(255,210,63,0.95)';
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.moveTo(bu2.x - bu2.vx * 0.022, bu2.y - bu2.vy * 0.022);
+              ctx.lineTo(bu2.x, bu2.y);
+              ctx.stroke();
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath(); ctx.arc(bu2.x, bu2.y, 2.2, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+          }
 
           // golden shield ring while the post-Fever grace lasts, so it is
           // obvious the dino can still smash through obstacles
@@ -7150,7 +8070,7 @@
             ctx.restore();
           }
 
-          if (state !== 'menu') {
+          if (state !== 'menu' && gameMode !== 'boss') {
           // score pill + progress to the next destination
           ctx.font = '700 19px ui-monospace, Menlo, Consolas, monospace';
           ctx.textAlign = 'right';
@@ -7242,6 +8162,40 @@
           }
 
           } // end HUD (hidden behind menu screens)
+          if (state !== 'menu' && gameMode === 'boss' && boss) {
+            var gunHud = gunById(equippedGun);
+            ctx.font = '800 19px ui-monospace, Menlo, Consolas, monospace';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'top';
+            var dmgText = 'DMG ' + Math.floor(boss.damage);
+            var bestText = bossBestDamage > 0 ? 'BEST ' + bossBestDamage + '  ' : '';
+            var bPillW = ctx.measureText(bestText + dmgText).width + 30;
+            ctx.fillStyle = 'rgba(60,12,18,0.62)';
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(W - 14 - bPillW, 10, bPillW, 36, 18);
+            else ctx.rect(W - 14 - bPillW, 10, bPillW, 36);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,140,66,0.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            if (bestText) {
+              ctx.save(); ctx.globalAlpha = 0.72;
+              ctx.fillText(bestText, W - 28 - ctx.measureText(dmgText).width, 18);
+              ctx.restore();
+            }
+            ctx.fillText(dmgText, W - 28, 18);
+            // hearts + danger + ammo under the pill
+            ctx.font = '800 16px ui-monospace, Menlo, Consolas, monospace';
+            var hearts = '';
+            for (var hh2 = 0; hh2 < 3; hh2++) hearts += hh2 < boss.hearts ? '❤️' : '🖤';
+            ctx.fillText(hearts + '  ⚠️' + boss.phase, W - 16, 54);
+            var ammoText = boss.reloadT > 0 ? 'RELOAD…'
+              : '🔫 ' + gunHud.name + ' ' + boss.mag + '/' + boss.reserve;
+            ctx.fillStyle = boss.mag === 0 && boss.reserve === 0 ? '#ff5d73' : '#ffffff';
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(15,23,42,0.65)';
+            ctx.strokeText(ammoText, W - 16, 78);
+            ctx.fillText(ammoText, W - 16, 78);
+          }
           // big centre banner: new destination, or FEVER
           if (banner && elapsed < banner.until && state === 'running') {
             var bt = elapsed - banner.start;
@@ -7349,7 +8303,7 @@
         var duckKeys = { ArrowDown: 1, KeyS: 1 };
         document.addEventListener('keydown', function (e) {
           if (e.repeat) {
-            if (jumpKeys[e.code] || duckKeys[e.code] || e.code === 'KeyF' || e.code === 'KeyX') e.preventDefault();
+            if (jumpKeys[e.code] || duckKeys[e.code] || e.code === 'KeyF' || e.code === 'KeyX' || e.code === 'KeyJ') e.preventDefault();
             return;
           }
           // typing a player name must not start the game or jump
@@ -7387,6 +8341,10 @@
           }
           if (jumpKeys[e.code]) { e.preventDefault(); pressJump(); }
           else if (duckKeys[e.code]) { e.preventDefault(); pressDuck(); }
+          else if (gameMode === 'boss' && (e.code === 'KeyJ' || e.code === 'KeyX' || e.code === 'KeyF')) {
+            e.preventDefault(); ensureAudio(); shootHeld = true;
+          }
+          else if (gameMode === 'boss' && e.code === 'KeyR') { e.preventDefault(); startReload(); }
           else if (e.code === 'KeyF' || e.code === 'KeyX') { e.preventDefault(); pressFire(); }
           else if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); }
           else if (e.code === 'Enter' && state !== 'running') { ensureAudio(); startGame(); }
@@ -7394,6 +8352,7 @@
         document.addEventListener('keyup', function (e) {
           if (jumpKeys[e.code]) releaseJump();
           else if (duckKeys[e.code]) releaseDuck();
+          else if (e.code === 'KeyJ' || e.code === 'KeyX' || e.code === 'KeyF') shootHeld = false;
         });
 
         var touchStartY = null;
@@ -7435,6 +8394,12 @@
           btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
         }
         bindHold(jumpBtn, pressJump, releaseJump);
+        bindHold(document.getElementById('shootBtn'),
+          function () { ensureAudio(); shootHeld = true; },
+          function () { shootHeld = false; });
+        bindHold(document.getElementById('shootToolBtn'),
+          function () { ensureAudio(); shootHeld = true; },
+          function () { shootHeld = false; });
         bindHold(duckBtn, pressDuck, releaseDuck);
         for (var fb = 0; fb < fireBtns.length; fb++) {
           if (!fireBtns[fb]) continue;
@@ -7503,6 +8468,23 @@
         });
         document.getElementById('shopOpenBtn').addEventListener('click', function () {
           ensureAudio(); openPanel('shop');
+        });
+        document.getElementById('weaponOpenBtn').addEventListener('click', function () {
+          ensureAudio(); openPanel('weapons');
+        });
+        document.getElementById('weaponCloseBtn').addEventListener('click', function () {
+          ensureAudio(); closePanels();
+        });
+        document.getElementById('bossBtn').addEventListener('click', function () {
+          ensureAudio();
+          if (startBossGame()) canvas.focus();
+        });
+        document.getElementById('bossAgainBtn').addEventListener('click', function () {
+          ensureAudio();
+          if (startBossGame()) canvas.focus();
+        });
+        document.getElementById('bossMenuBtn').addEventListener('click', function () {
+          ensureAudio(); quitToMenu();
         });
         document.getElementById('rankingOpenBtn').addEventListener('click', function () {
           ensureAudio(); openPanel('ranking');
@@ -7577,6 +8559,7 @@
             setEquippedAnimal(p.selectedAnimal);
             playerNameInput.value = p.displayName;
             gateNameInput.value = p.displayName;
+            loadBossLocal(true);
             refreshNameGate();
             refreshStartButtons();
             buildWardrobe();
@@ -7597,7 +8580,7 @@
             rankingErrorMsg = msg || '';
             renderLeaderboard();
           },
-          setUid: function (uid) { myUid = uid || ''; },
+          setUid: function (uid) { myUid = uid || ''; loadBossLocal(true); updateBossMenu(); },
           showStartPage: showStartPage,
           celebration: {
             visible: celebrationVisible,
@@ -7605,6 +8588,39 @@
             share: shareCelebration,
             saveImage: saveCelebrationImage,
             buildCard: buildCelebrationCard
+          },
+          boss: {
+            unlocked: bossUnlocked,
+            start: startBossGame,
+            guns: GUNS.map(function (g) {
+              return { id: g.id, name: g.name, price: g.price, damage: g.damage, rate: g.rate, mag: g.mag };
+            }),
+            info: function () {
+              return {
+                mode: gameMode, state: state, unlocked: bossUnlocked(),
+                bestScore: hiScore, bestDamage: bossBestDamage,
+                ownedGuns: GUNS.filter(function (g) { return ownedGuns[g.id]; })
+                  .map(function (g) { return g.id; }),
+                equippedGun: equippedGun,
+                damage: boss ? boss.damage : 0,
+                hearts: boss ? boss.hearts : 0,
+                phase: boss ? boss.phase : 0,
+                mag: boss ? boss.mag : 0,
+                reserve: boss ? boss.reserve : 0,
+                bullets: bullets.length, bombs: bombs.length,
+                heliX: boss ? boss.heliX : 0, heliY: boss ? boss.heliY : 0,
+                shots: boss ? boss.shots : 0, hits: boss ? boss.hits : 0
+              };
+            },
+            setShootHeld: function (v) { shootHeld = !!v; },
+            addDamage: function (n) { if (boss) boss.damage += n; },
+            dropBombNow: function () { if (boss) boss.bombT = 0; },
+            setAmmo: function (mag, reserve) {
+              if (boss) { boss.mag = mag; boss.reserve = reserve; boss.reloadT = 0; boss.shotT = 0; }
+            },
+            hurt: function () {
+              if (boss && boss.hearts > 0) { boss.invuln = 0; boss.hearts--; if (boss.hearts <= 0) bossGameOver(); }
+            }
           },
           showNameGate: function (name) {
             onlineHooks.entered = false;
