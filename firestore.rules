@@ -41,9 +41,9 @@ service cloud.firestore {
         && request.resource.data.coins >= 0
         && request.resource.data.coins <= 1000000
         && request.resource.data.unlockedAnimals is list
-        && request.resource.data.unlockedAnimals.size() <= 5
+        && request.resource.data.unlockedAnimals.size() <= 8
         && request.resource.data.unlockedSkins is list
-        && request.resource.data.unlockedSkins.size() <= 15
+        && request.resource.data.unlockedSkins.size() <= 40
         && request.resource.data.selectedAnimal is string
         && request.resource.data.selectedAnimal.size() <= 20
         && request.resource.data.selectedSkin is string

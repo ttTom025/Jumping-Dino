@@ -712,14 +712,14 @@
       }
       .wardrobe-wallet .coin-ic { width: 17px; height: 17px; }
       .wardrobe-hint { margin: 0 0 16px; font-size: 13.5px; line-height: 1.55; color: var(--ink-soft); }
-      .skin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+      .skin-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
       .wardrobe-subhead {
         display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
         margin: 6px 0 12px; font-size: 16.5px; letter-spacing: 0.01em;
       }
       .wardrobe-subhead .subhead-note { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
       .animal-grid {
-        display: grid; grid-template-columns: repeat(auto-fit, minmax(152px, 1fr));
+        display: grid; grid-template-columns: repeat(4, 1fr);
         gap: 12px; margin-bottom: 24px;
       }
       .animal-card .skin-body { padding: 11px 13px 13px; }
@@ -900,7 +900,9 @@
         #heroCanvas { max-width: 320px; }
         .wardrobe { padding: 18px 16px 20px; }
         .skin-grid { grid-template-columns: 1fr; }
-        .animal-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .animal-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .animal-card .skin-name { font-size: 12.5px; }
+        .animal-card .skin-btn { font-size: 11px; }
         .skin-card.animal-card { flex-direction: column; }
         .animal-card .skin-preview { flex: none; }
         .animal-card .skin-preview canvas { height: auto; aspect-ratio: 170 / 125; min-height: 0; }
@@ -1398,8 +1400,18 @@
         .menu-action-btn { min-height: 52px; font-size: 17px; padding: 0 18px; }
         .menu-action-btn.icon-btn { width: 52px; padding: 0; }
         .howto { display: none; }
-        .skin-grid { grid-template-columns: 1fr; }
-        .animal-grid { grid-template-columns: repeat(3, 1fr); }
+        .skin-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .skin-grid .skin-card { flex-direction: column; }
+        .skin-grid .skin-preview { flex: none; }
+        .skin-grid .skin-preview canvas { height: auto; aspect-ratio: 170 / 125; min-height: 0; }
+        .skin-grid .skin-body { padding: 9px 10px 11px; }
+        .skin-grid .skin-name { font-size: 13.5px; }
+        .animal-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .animal-card .skin-body { padding: 8px 7px 10px; }
+        .animal-card .skin-name { font-size: 12.5px; }
+        .animal-card .skin-btn { font-size: 11px; min-height: 44px; padding: 0 2px; }
+        .animal-card .skin-need { font-size: 10.5px; }
+        .animal-card .skin-badge { font-size: 9.5px; padding: 3px 7px; }
         .game-panel { padding: 14px 14px 18px; border-radius: 22px; }
         .choice-grid { grid-template-columns: 1fr; }
         .hints { display: none; }
@@ -1902,9 +1914,10 @@
         /* ---------- wardrobe: animals + skins ----------
            Coins: every POINTS_PER_COIN points scored earns 1 coin,
            banked into the wallet when a run ends. The dinosaur is the
-           free starter animal; unlocking the cat, dog, capybara or
-           panda costs coins (bought once, then free to swap). Every
-           animal has its own classic look plus TWO skins designed for
+           free starter animal; unlocking the cat, dog, capybara,
+           panda, lion, tiger or elephant costs coins (bought once,
+           then free to swap). Every animal has its own classic look
+           plus FOUR skins designed for
            it, also bought once with coins. Each animal remembers which
            of its skins it is wearing. */
         var POINTS_PER_COIN = 5;
@@ -1913,7 +1926,10 @@
           { id: 'cat', name: 'Cat', price: 80, },
           { id: 'dog', name: 'Dog', price: 120, },
           { id: 'capybara', name: 'Capybara', price: 180, },
-          { id: 'panda', name: 'Panda', price: 250 }
+          { id: 'panda', name: 'Panda', price: 250 },
+          { id: 'lion', name: 'Lion', price: 320 },
+          { id: 'tiger', name: 'Tiger', price: 400 },
+          { id: 'elephant', name: 'Elephant', price: 500 }
         ];
         /* outfit = how the generic animal-skin painter dresses the
            animal: garment colours, what goes on its back and head,
@@ -1927,6 +1943,14 @@
             body: [52, 140, 74], scarf: '#f07f13', scarfDark: '#9a4d00', scarfHi: '#ffb27a' },
           { id: 'royal', animal: 'dinosaur', name: 'Royal Knight', price: 250,
             body: [36, 122, 138], scarf: '#7b2d8b', scarfDark: '#4a1459', scarfHi: '#c77dff' },
+          { id: 'dino-rocket', animal: 'dinosaur', name: 'Rocket Rider', price: 380,
+            body: [24, 110, 160], scarf: '#ff8c42', scarfDark: '#9a3d00', scarfHi: '#ffd23f',
+            outfit: { main: '#4361ee', trim: '#ff8c42', accent: '#ffd23f', dark: '#243a8f',
+                      back: 'jetpack', hat: 'mask', emblem: 'bolt', paw: '#243a8f' } },
+          { id: 'dino-wizard', animal: 'dinosaur', name: 'Wizard Dino', price: 520,
+            body: [86, 60, 160], scarf: '#ffd23f', scarfDark: '#9a6200', scarfHi: '#fff3b0',
+            outfit: { main: '#5a189a', trim: '#ffd23f', accent: '#ffe9a8', dark: '#2d0a4e',
+                      back: 'cape', hat: 'wizard', emblem: 'star', paw: '#2d0a4e' } },
           /* cat */
           { id: 'cat-classic', animal: 'cat', name: 'Classic Tabby', price: 0,
             body: [245, 158, 66], scarf: '#7b2d8b', scarfDark: '#4a1459', scarfHi: '#c77dff' },
@@ -1938,6 +1962,14 @@
             body: [245, 158, 66], scarf: '#ff8fab', scarfDark: '#c9184a', scarfHi: '#ffd6e0',
             outfit: { main: '#ff8fab', trim: '#c9184a', accent: '#fff0f3', dark: '#8f1d3d',
                       back: 'bow', hat: 'flower', emblem: 'flower', paw: '#c9184a', wrap: true } },
+          { id: 'cat-detective', animal: 'cat', name: 'Detective Cat', price: 380,
+            body: [245, 158, 66], scarf: '#6b4226', scarfDark: '#3d2412', scarfHi: '#d9a441',
+            outfit: { main: '#8a6a4a', trim: '#5f3d17', accent: '#ffd23f', dark: '#3d2412',
+                      back: null, hat: 'detective', emblem: 'paw', paw: '#3d2412', buttons: true } },
+          { id: 'cat-wizard', animal: 'cat', name: 'Wizard Cat', price: 520,
+            body: [245, 158, 66], scarf: '#ffd23f', scarfDark: '#9a6200', scarfHi: '#fff3b0',
+            outfit: { main: '#3a0ca3', trim: '#ffd23f', accent: '#ffe9a8', dark: '#1b0650',
+                      back: 'cape', hat: 'wizard', emblem: 'moon', paw: '#1b0650' } },
           /* dog */
           { id: 'dog-classic', animal: 'dog', name: 'Classic Pup', price: 0,
             body: [221, 161, 94], scarf: '#4361ee', scarfDark: '#243a8f', scarfHi: '#90a8ff' },
@@ -1949,6 +1981,14 @@
             body: [221, 161, 94], scarf: '#33241a', scarfDark: '#17100b', scarfHi: '#8a6a4a',
             outfit: { main: '#6b4226', trim: '#d9a441', accent: '#fff3e0', dark: '#3d2412',
                       back: null, hat: 'pirate', emblem: 'paw', paw: '#3d2412', buttons: true } },
+          { id: 'dog-fire', animal: 'dog', name: 'Firefighter Pup', price: 420,
+            body: [221, 161, 94], scarf: '#ffd23f', scarfDark: '#9a6200', scarfHi: '#fff3b0',
+            outfit: { main: '#c1121f', trim: '#ffd23f', accent: '#ff8c42', dark: '#6a040f',
+                      back: 'tank', hat: 'fire', emblem: 'flame', paw: '#33241a', buttons: true } },
+          { id: 'dog-king', animal: 'dog', name: 'King Pup', price: 560,
+            body: [221, 161, 94], scarf: '#7b2d8b', scarfDark: '#4a1459', scarfHi: '#c77dff',
+            outfit: { main: '#7b2d8b', trim: '#ffd23f', accent: '#e63950', dark: '#4a1459',
+                      back: 'cape', hat: 'crown', emblem: 'gem', paw: '#4a1459' } },
           /* capybara */
           { id: 'capy-classic', animal: 'capybara', name: 'Classic Capy', price: 0,
             body: [169, 116, 79], scarf: '#2a9d8f', scarfDark: '#17635a', scarfHi: '#7fd8cc' },
@@ -1962,6 +2002,14 @@
             outfit: { main: '#eef2f6', trim: '#e63950', accent: '#4361ee', dark: '#5d6d7a',
                       back: 'tank', hat: 'helmet', emblem: 'star', paw: '#8d99ae',
                       panel: true, noScarf: true } },
+          { id: 'capy-sushi', animal: 'capybara', name: 'Sushi Chef', price: 460,
+            body: [169, 116, 79], scarf: '#e63950', scarfDark: '#8f1d2c', scarfHi: '#ff8fa3',
+            outfit: { main: '#fefae0', trim: '#e63950', accent: '#2a9d8f', dark: '#8a8f6a',
+                      back: 'bow', hat: 'headband', emblem: 'flower', paw: '#5f3d17', wrap: true } },
+          { id: 'capy-wizard', animal: 'capybara', name: 'Wizard Capy', price: 600,
+            body: [169, 116, 79], scarf: '#ffd23f', scarfDark: '#9a6200', scarfHi: '#fff3b0',
+            outfit: { main: '#4361ee', trim: '#ffd23f', accent: '#ffe9a8', dark: '#1d2a6b',
+                      back: 'cape', hat: 'wizard', emblem: 'star', paw: '#1d2a6b' } },
           /* panda */
           { id: 'panda-classic', animal: 'panda', name: 'Classic Panda', price: 0,
             body: [255, 255, 255], scarf: '#2a9d5c', scarfDark: '#17633a', scarfHi: '#7fd8a4' },
@@ -1972,16 +2020,88 @@
           { id: 'panda-dragon', animal: 'panda', name: 'Dragon Warrior', price: 340,
             body: [255, 255, 255], scarf: '#d9a441', scarfDark: '#9a6200', scarfHi: '#ffe9a8',
             outfit: { main: '#c1121f', trim: '#d9a441', accent: '#ffd23f', dark: '#6a040f',
-                      back: 'sash', hat: 'headband', emblem: 'flame', paw: '#6a040f', wrap: true } }
+                      back: 'sash', hat: 'headband', emblem: 'flame', paw: '#6a040f', wrap: true } },
+          { id: 'panda-pirate', animal: 'panda', name: 'Pirate Panda', price: 480,
+            body: [255, 255, 255], scarf: '#2b2f36', scarfDark: '#101216', scarfHi: '#8d99ae',
+            outfit: { main: '#2b2f36', trim: '#d9a441', accent: '#ffffff', dark: '#101216',
+                      back: 'sash', hat: 'pirate', emblem: 'anchor', paw: '#101216', buttons: true } },
+          { id: 'panda-astro', animal: 'panda', name: 'Astro Panda', price: 620,
+            body: [255, 255, 255], scarf: '#4361ee', scarfDark: '#243a8f', scarfHi: '#90a8ff',
+            outfit: { main: '#eef2f6', trim: '#4361ee', accent: '#ffd23f', dark: '#5d6d7a',
+                      back: 'tank', hat: 'helmet', emblem: 'star', paw: '#2b2f36',
+                      panel: true, noScarf: true } },
+          /* lion */
+          { id: 'lion-classic', animal: 'lion', name: 'Classic Lion', price: 0,
+            body: [232, 164, 76], scarf: '#c1121f', scarfDark: '#6a040f', scarfHi: '#ff8fa3' },
+          { id: 'lion-safari', animal: 'lion', name: 'Safari Lion', price: 200,
+            body: [232, 164, 76], scarf: '#2a9d5c', scarfDark: '#17633a', scarfHi: '#7fd8a4',
+            outfit: { main: '#c9a45c', trim: '#7a4a21', accent: '#2a9d5c', dark: '#5f3d17',
+                      back: null, hat: 'straw', emblem: 'sun', paw: '#5f3d17', buttons: true } },
+          { id: 'lion-royal', animal: 'lion', name: 'Royal King', price: 360,
+            body: [232, 164, 76], scarf: '#7b2d8b', scarfDark: '#4a1459', scarfHi: '#c77dff',
+            outfit: { main: '#7b2d8b', trim: '#ffd23f', accent: '#e63950', dark: '#4a1459',
+                      back: 'cape', hat: 'crown', emblem: 'gem', paw: '#4a1459' } },
+          { id: 'lion-hero', animal: 'lion', name: 'Super Lion', price: 500,
+            body: [232, 164, 76], scarf: '#4361ee', scarfDark: '#243a8f', scarfHi: '#90a8ff',
+            outfit: { main: '#4361ee', trim: '#e63950', accent: '#ffd23f', dark: '#243a8f',
+                      back: 'cape', hat: 'mask', emblem: 'star', paw: '#c9184a' } },
+          { id: 'lion-wizard', animal: 'lion', name: 'Wizard Lion', price: 660,
+            body: [232, 164, 76], scarf: '#ffd23f', scarfDark: '#9a6200', scarfHi: '#fff3b0',
+            outfit: { main: '#5a189a', trim: '#ffd23f', accent: '#ffe9a8', dark: '#2d0a4e',
+                      back: 'cape', hat: 'wizard', emblem: 'moon', paw: '#2d0a4e' } },
+          /* tiger */
+          { id: 'tiger-classic', animal: 'tiger', name: 'Classic Tiger', price: 0,
+            body: [245, 130, 32], scarf: '#2b2f36', scarfDark: '#101216', scarfHi: '#8d99ae' },
+          { id: 'tiger-ninja', animal: 'tiger', name: 'Ninja Tiger', price: 240,
+            body: [245, 130, 32], scarf: '#e63950', scarfDark: '#8f1d2c', scarfHi: '#ff8fa3',
+            outfit: { main: '#2b2f4a', trim: '#e63950', accent: '#ffd23f', dark: '#14172b',
+                      back: 'sash', hat: 'headband', emblem: 'moon', paw: '#1d2038' } },
+          { id: 'tiger-pirate', animal: 'tiger', name: 'Pirate Tiger', price: 420,
+            body: [245, 130, 32], scarf: '#33241a', scarfDark: '#17100b', scarfHi: '#8a6a4a',
+            outfit: { main: '#6b4226', trim: '#d9a441', accent: '#ffffff', dark: '#3d2412',
+                      back: 'sash', hat: 'pirate', emblem: 'anchor', paw: '#3d2412', buttons: true } },
+          { id: 'tiger-hero', animal: 'tiger', name: 'Super Tiger', price: 560,
+            body: [245, 130, 32], scarf: '#ffd23f', scarfDark: '#9a6200', scarfHi: '#fff3b0',
+            outfit: { main: '#c1121f', trim: '#ffd23f', accent: '#ffe9a8', dark: '#6a040f',
+                      back: 'cape', hat: 'mask', emblem: 'bolt', paw: '#6a040f' } },
+          { id: 'tiger-royal', animal: 'tiger', name: 'Royal Tiger', price: 720,
+            body: [245, 130, 32], scarf: '#7b2d8b', scarfDark: '#4a1459', scarfHi: '#c77dff',
+            outfit: { main: '#5a189a', trim: '#ffd23f', accent: '#4cc9f0', dark: '#2d0a4e',
+                      back: 'cape', hat: 'crown', emblem: 'gem', paw: '#2d0a4e' } },
+          /* elephant */
+          { id: 'elephant-classic', animal: 'elephant', name: 'Classic Elephant', price: 0,
+            body: [140, 160, 190], scarf: '#e63950', scarfDark: '#8f1d2c', scarfHi: '#ff8fa3' },
+          { id: 'elephant-beach', animal: 'elephant', name: 'Beach Elephant', price: 280,
+            body: [140, 160, 190], scarf: '#ff9f1c', scarfDark: '#b35c00', scarfHi: '#ffd23f',
+            outfit: { main: '#00a8cc', trim: '#ffea00', accent: '#ff8fab', dark: '#065a73',
+                      back: 'ring', hat: 'straw', emblem: 'sun', paw: '#5d6d7a',
+                      flowers: true, noScarf: true } },
+          { id: 'elephant-chef', animal: 'elephant', name: 'Chef Elephant', price: 460,
+            body: [140, 160, 190], scarf: '#2a9d8f', scarfDark: '#17635a', scarfHi: '#7fd8cc',
+            outfit: { main: '#fefae0', trim: '#2a9d8f', accent: '#e63950', dark: '#8a8f6a',
+                      back: null, hat: 'chef', emblem: 'bamboo', paw: '#5d6d7a', buttons: true } },
+          { id: 'elephant-astro', animal: 'elephant', name: 'Astro Elephant', price: 620,
+            body: [140, 160, 190], scarf: '#4361ee', scarfDark: '#243a8f', scarfHi: '#90a8ff',
+            outfit: { main: '#eef2f6', trim: '#4361ee', accent: '#ffd23f', dark: '#5d6d7a',
+                      back: 'tank', hat: 'helmet', emblem: 'star', paw: '#5d6d7a',
+                      panel: true, noScarf: true } },
+          { id: 'elephant-royal', animal: 'elephant', name: 'Royal Elephant', price: 800,
+            body: [140, 160, 190], scarf: '#ffd23f', scarfDark: '#9a6200', scarfHi: '#fff3b0',
+            outfit: { main: '#7b2d8b', trim: '#ffd23f', accent: '#e63950', dark: '#4a1459',
+                      back: 'cape', hat: 'crown', emblem: 'gem', paw: '#4a1459' } }
         ];
         var equippedAnimal = 'dinosaur';
         var browsingAnimal = 'dinosaur'; // whose skins the grid is showing
         var walletCoins = 0;
         var ownedAnimals = { dinosaur: true };
         var ownedSkins = { classic: true, 'cat-classic': true, 'dog-classic': true,
-                           'capy-classic': true, 'panda-classic': true };
+                           'capy-classic': true, 'panda-classic': true,
+                           'lion-classic': true, 'tiger-classic': true,
+                           'elephant-classic': true };
         var equippedSkins = { dinosaur: 'classic', cat: 'cat-classic', dog: 'dog-classic',
-                              capybara: 'capy-classic', panda: 'panda-classic' };
+                              capybara: 'capy-classic', panda: 'panda-classic',
+                              lion: 'lion-classic', tiger: 'tiger-classic',
+                              elephant: 'elephant-classic' };
         var equippedSkin = 'classic'; // skin of the equipped animal (drawing state)
         var runCoinsBanked = true; // nothing to bank before the first run
         var lastBankedCoins = 0;
@@ -3225,7 +3345,7 @@
           var bottom = GROUND_Y - dino.y;
           if (equippedAnimal !== 'dinosaur') {
             if (dino.ducking && !dino.jumping) return { x: DINO_X + 66, y: bottom - 21 };
-            return { x: DINO_X + (equippedAnimal === 'capybara' ? 62 : 59), y: bottom - 34 };
+            return { x: DINO_X + (equippedAnimal === 'capybara' ? 62 : equippedAnimal === 'elephant' ? 68 : 59), y: bottom - (equippedAnimal === 'elephant' ? 30 : 34) };
           }
           if (dino.ducking && !dino.jumping) return { x: DINO_X + 72, y: bottom - 26 };
           return { x: DINO_X + 50, y: bottom - 43 };
@@ -3659,6 +3779,9 @@
           else if (id === 'dog') { beep(240, 0.09, 'square', 0.05, 0, 150); beep(240, 0.09, 'square', 0.05, 0.14, 150); }
           else if (id === 'capybara') { beep(392, 0.22, 'sine', 0.045); beep(523, 0.3, 'sine', 0.04, 0.16); }
           else if (id === 'panda') { beep(659, 0.14, 'triangle', 0.05); beep(784, 0.22, 'triangle', 0.05, 0.12); }
+          else if (id === 'lion') { beep(180, 0.28, 'sawtooth', 0.05, 0, 90); beep(120, 0.3, 'triangle', 0.05, 0.08, 70); }
+          else if (id === 'tiger') { beep(220, 0.22, 'sawtooth', 0.045, 0, 110); beep(330, 0.18, 'triangle', 0.04, 0.1, 165); }
+          else if (id === 'elephant') { beep(392, 0.3, 'triangle', 0.05, 0, 784); beep(587, 0.34, 'sine', 0.045, 0.12, 880); }
           else { beep(523, 0.12, 'square', 0.035); beep(784, 0.18, 'square', 0.035, 0.1); }
         }
 
@@ -4702,6 +4825,55 @@
             ctx.strokeStyle = 'rgba(217,164,65,0.55)';
             ctx.lineWidth = 1.6;
             ctx.stroke();
+          } else if (skinById(equippedSkin).outfit) {
+            // generic back layer for the newer dino skins
+            var outfit = skinById(equippedSkin).outfit;
+            var wave2 = Math.sin(elapsed * 9) * (state === 'running' ? 4 : 2);
+            if (outfit.back === 'cape') {
+              var nX = ducking ? x + 54 : x + 33;
+              var nY = ducking ? topY + 13 : topY + 15;
+              var tX = x - 20 - feverBoost * 10;
+              var tY = nY + (ducking ? 17 : 27) + wave2;
+              ctx.beginPath();
+              ctx.moveTo(nX, nY - 4);
+              ctx.quadraticCurveTo(x + 8, nY - 2 + wave2 * 0.4, tX, tY - 12);
+              ctx.quadraticCurveTo(tX + 12, tY + 2, x + 10, nY + (ducking ? 18 : 30));
+              ctx.quadraticCurveTo(nX - 6, nY + 10, nX, nY - 4);
+              ctx.closePath();
+              ctx.fillStyle = feverBoost > 0.25 ? '#9d2d6b' : outfit.main;
+              ctx.fill();
+              ctx.strokeStyle = outfit.trim;
+              ctx.lineWidth = 2.2;
+              ctx.stroke();
+            } else if (outfit.back === 'jetpack') {
+              var jx = ducking ? x - 2 : x - 1;
+              var jy = ducking ? topY + 6 : topY + 16;
+              outfitRoundRect(jx, jy, 10, 25, 5, '#cfd8e3', outfit.dark);
+              outfitRoundRect(jx + 11, jy, 10, 25, 5, '#eef2f6', outfit.dark);
+              ctx.fillStyle = outfit.trim;
+              ctx.fillRect(jx, jy + 4, 10, 5);
+              ctx.fillRect(jx + 11, jy + 4, 10, 5);
+              var flick = 7 + Math.sin(elapsed * 31) * 3 + feverBoost * 7;
+              for (var jf = 0; jf < 2; jf++) {
+                var fx = jx + 5 + jf * 11;
+                poly([[fx - 4, jy + 25], [fx + 4, jy + 25], [fx, jy + 25 + flick + 6]], '#ff8c42');
+                poly([[fx - 2.2, jy + 25], [fx + 2.2, jy + 25], [fx, jy + 25 + flick]], '#ffd23f');
+              }
+            } else if (outfit.back === 'sash') {
+              ctx.lineCap = 'round';
+              for (var si = 0; si < 2; si++) {
+                var sx = ducking ? x + 52 : x + 30;
+                var sy = topY + 6 + si * 5;
+                ctx.beginPath();
+                ctx.moveTo(sx, sy);
+                ctx.quadraticCurveTo(sx - 18, sy + 2 + wave2, sx - 30 - feverBoost * 8,
+                                     sy + 10 + wave2 * 1.6 + si * 6);
+                ctx.strokeStyle = si === 0 ? outfit.trim : outfit.accent;
+                ctx.lineWidth = 5;
+                ctx.stroke();
+              }
+              ctx.lineCap = 'butt';
+            }
           }
         }
         function drawOutfitFront(ducking, topY, bottom) {
@@ -4828,11 +5000,47 @@
               ctx.fillStyle = '#9a6200';
               ctx.fillRect(greaveXs[i], bottom - 11, 7, 1.8);
             }
+          } else if (skinById(equippedSkin).outfit) {
+            // generic front layer for the newer dino skins: vest +
+            // emblem + headgear + boots, in the outfit's colours
+            var outfit2 = skinById(equippedSkin).outfit;
+            var vx2 = ducking ? x + 17 : x + 13;
+            var vy2 = ducking ? topY + 12 : topY + 21;
+            var vw2 = ducking ? 34 : 24;
+            var vh2 = ducking ? 15 : 19;
+            poly([[vx2, vy2], [vx2 + vw2, vy2 + 2], [vx2 + vw2 - 2, vy2 + vh2],
+                  [vx2 + 2, vy2 + vh2]], outfit2.main);
+            ctx.strokeStyle = outfit2.dark;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(vx2, vy2); ctx.lineTo(vx2 + vw2, vy2 + 2);
+            ctx.lineTo(vx2 + vw2 - 2, vy2 + vh2); ctx.lineTo(vx2 + 2, vy2 + vh2);
+            ctx.closePath(); ctx.stroke();
+            poly([[vx2 + vw2 * 0.38, vy2 + 1], [vx2 + vw2 * 0.62, vy2 + 1],
+                  [vx2 + vw2 * 0.5, vy2 + vh2 * 0.55]], css(skinById(equippedSkin).body));
+            ctx.fillStyle = outfit2.trim;
+            ctx.fillRect(vx2 + 1, vy2 + vh2 - 4, vw2 - 2, 3.2);
+            if (outfit2.emblem) {
+              drawEmblem(outfit2.emblem, vx2 + vw2 / 2, vy2 + vh2 * 0.62, 6,
+                         outfit2.accent, outfit2.main);
+            }
+            if (outfit2.hat) {
+              drawGenericHat(outfit2.hat, headCx, topY - 1, 12.5, outfit2,
+                             topY + (ducking ? 7 : 8));
+            }
+            ctx.fillStyle = outfit2.paw;
+            var bootXs2 = ducking ? [x + 15, x + 43] : [x + 13, x + 30];
+            for (i = 0; i < bootXs2.length; i++) {
+              ctx.fillRect(bootXs2[i], bottom - 6, 13, 6);
+              ctx.fillStyle = outfit2.trim;
+              ctx.fillRect(bootXs2[i], bottom - 6, 13, 2);
+              ctx.fillStyle = outfit2.paw;
+            }
           }
         }
 
 
-        /* ----- animal runners: cat, dog, capybara, panda -----
+        /* ----- animal runners: cat, dog, capybara, panda, lion, tiger, elephant -----
            Side-on quadrupeds in the same footprint as the dino, so the
            hitbox, jump, duck, flip, squash and fire breath all work
            unchanged. Each has its own ears, tail, markings and face,
@@ -4853,7 +5061,16 @@
                         legFar: '#8a5f3d', legNear: '#a9744f' },
             panda:    { main: '#ffffff', dark: '#2b2f36', cream: '#ffffff', muzzle: '#ffffff',
                         outline: '#22262d', pink: '#ffb3c1', nose: '#22262d',
-                        legFar: '#2b2f36', legNear: '#2b2f36' }
+                        legFar: '#2b2f36', legNear: '#2b2f36' },
+            lion:     { main: '#e8a44c', dark: '#b3541e', cream: '#fff1dd', muzzle: '#fff1dd',
+                        outline: '#6e2f0c', pink: '#ff8fa3', nose: '#8f3b2c',
+                        legFar: '#d18a35', legNear: '#e8a44c', mane: '#a84e12', maneHi: '#d97b36' },
+            tiger:    { main: '#f58220', dark: '#33241a', cream: '#ffffff', muzzle: '#ffffff',
+                        outline: '#5f2d08', pink: '#ff8fa3', nose: '#e75480',
+                        legFar: '#dd6f14', legNear: '#f58220' },
+            elephant: { main: '#8ca0be', dark: '#5d7292', cream: '#c7d4e8', muzzle: '#a9bcd6',
+                        outline: '#33455e', pink: '#ffb3c1', nose: '#33455e',
+                        legFar: '#7489a8', legNear: '#8ca0be' }
           }[equippedAnimal];
         }
         function animalGeom(ducking, bottom) {
@@ -4862,7 +5079,10 @@
             cat:      { rx: 23, ry: 13,   headR: 12,   headDx: 46, headDy: 39 },
             dog:      { rx: 24, ry: 14.5, headR: 12.5, headDx: 47, headDy: 38 },
             capybara: { rx: 26, ry: 16,   headR: 13,   headDx: 48, headDy: 37 },
-            panda:    { rx: 25, ry: 16,   headR: 14,   headDx: 47, headDy: 38 }
+            panda:    { rx: 25, ry: 16,   headR: 14,   headDx: 47, headDy: 38 },
+            lion:     { rx: 24, ry: 14,   headR: 12.5, headDx: 47, headDy: 39 },
+            tiger:    { rx: 24, ry: 13.5, headR: 12.5, headDx: 47, headDy: 39 },
+            elephant: { rx: 27, ry: 17,   headR: 14.5, headDx: 47, headDy: 38 }
           }[equippedAnimal];
           if (ducking) {
             return { x: x, bottom: bottom, ducking: true,
@@ -4879,7 +5099,7 @@
         function drawAnimalLegs(g, pal, far) {
           var xs = far ? [g.x + 11, g.x + 35] : [g.x + 17, g.x + 41];
           if (g.ducking) xs = [xs[0] + 3, xs[1] + 2];
-          var legW = equippedAnimal === 'capybara' ? 8 : 6.5;
+          var legW = equippedAnimal === 'elephant' ? 9.5 : equippedAnimal === 'capybara' ? 8 : (equippedAnimal === 'lion' || equippedAnimal === 'tiger') ? 7 : 6.5;
           for (var i = 0; i < 2; i++) {
             var front = i === 1;
             var dx = 0, lift = 0;
@@ -4956,6 +5176,53 @@
             ctx.strokeStyle = pal.outline;
             ctx.lineWidth = 2;
             ctx.stroke();
+          } else if (equippedAnimal === 'lion' || equippedAnimal === 'tiger') {
+            var tSway = running ? Math.sin(elapsed * 9) * 3.5 : Math.sin(elapsed * 3) * 1.5;
+            var ltX = g.x - 7 + tSway, ltY = g.bottom - (g.ducking ? 36 : 50);
+            for (var pass3 = 0; pass3 < 2; pass3++) {
+              ctx.beginPath();
+              ctx.moveTo(g.x + 7, g.bodyCy - 6);
+              ctx.quadraticCurveTo(g.x - 10, g.bodyCy - 14, ltX, ltY);
+              ctx.strokeStyle = pass3 === 0 ? pal.outline : pal.main;
+              ctx.lineWidth = pass3 === 0 ? 8.5 : 5.5;
+              ctx.stroke();
+            }
+            if (equippedAnimal === 'lion') {
+              // dark tuft at the tip
+              ctx.beginPath();
+              ctx.ellipse(ltX, ltY - 2, 5, 7, tSway * 0.04, 0, Math.PI * 2);
+              ctx.fillStyle = pal.mane;
+              ctx.fill();
+              ctx.strokeStyle = pal.outline;
+              ctx.lineWidth = 1.8;
+              ctx.stroke();
+            } else {
+              // striped tip
+              ctx.beginPath();
+              ctx.moveTo(ltX + 1, ltY + 8);
+              ctx.quadraticCurveTo(ltX, ltY + 3, ltX, ltY);
+              ctx.strokeStyle = pal.dark;
+              ctx.lineWidth = 5.5;
+              ctx.stroke();
+            }
+          } else if (equippedAnimal === 'elephant') {
+            var eSway = running ? Math.sin(elapsed * 8) * 2.5 : Math.sin(elapsed * 3) * 1.2;
+            ctx.beginPath();
+            ctx.moveTo(g.x + 3, g.bodyCy - 7);
+            ctx.quadraticCurveTo(g.x - 5, g.bodyCy + 4, g.x - 3 + eSway, g.bottom - 12);
+            ctx.strokeStyle = pal.outline;
+            ctx.lineWidth = 5;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(g.x + 3, g.bodyCy - 7);
+            ctx.quadraticCurveTo(g.x - 5, g.bodyCy + 4, g.x - 3 + eSway, g.bottom - 12);
+            ctx.strokeStyle = pal.main;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(g.x - 3 + eSway, g.bottom - 9, 3.4, 5, 0, 0, Math.PI * 2);
+            ctx.fillStyle = pal.dark;
+            ctx.fill();
           }
           // capybara: no tail worth mentioning
           ctx.lineCap = 'butt';
@@ -5033,6 +5300,21 @@
             ctx.arc(tx + 4.5, ty + 17, 2.4, 0, Math.PI * 2);
             ctx.arc(tx + 14.5, ty + 17, 2.4, 0, Math.PI * 2);
             ctx.fill();
+          } else if (outfit.back === 'jetpack') {
+            // twin rocket tubes with a flickering flame
+            var jx = g.x + (g.ducking ? 4 : 1);
+            var jy = g.bodyCy - g.ry - 9;
+            outfitRoundRect(jx, jy, 10, 26, 5, '#cfd8e3', outfit.dark);
+            outfitRoundRect(jx + 11, jy, 10, 26, 5, '#eef2f6', outfit.dark);
+            ctx.fillStyle = outfit.trim;
+            ctx.fillRect(jx, jy + 4, 10, 5);
+            ctx.fillRect(jx + 11, jy + 4, 10, 5);
+            var flick = 7 + Math.sin(elapsed * 31) * 3 + feverBoost * 7;
+            for (var jf = 0; jf < 2; jf++) {
+              var fx = jx + 5 + jf * 11;
+              poly([[fx - 4, jy + 26], [fx + 4, jy + 26], [fx, jy + 26 + flick + 6]], '#ff8c42');
+              poly([[fx - 2.2, jy + 26], [fx + 2.2, jy + 26], [fx, jy + 26 + flick]], '#ffd23f');
+            }
           } else if (outfit.back === 'sash') {
             // headband / sash ribbons streaming behind
             ctx.lineCap = 'round';
@@ -5105,6 +5387,69 @@
             ctx.ellipse(cx - r * 0.58, cy - r * 0.30, 5, 9.5, 0.25, 0, Math.PI * 2);
             ctx.fillStyle = pal.dark;
             ctx.fill();
+          } else if (kind === 'lion') {
+            // big spiky mane behind the face, gently bobbing as it runs
+            var maneBob = state === 'running' ? Math.sin(elapsed * 12) * 0.7 : 0;
+            var spikes = 14;
+            ctx.beginPath();
+            for (i = 0; i <= spikes * 2; i++) {
+              var ma = i * Math.PI / spikes;
+              var mr = r * (i % 2 ? 1.42 : 1.72) + maneBob;
+              var mx2 = cx - r * 0.12 + Math.cos(ma) * mr;
+              var my2 = cy + Math.sin(ma) * mr * 0.96;
+              if (i === 0) ctx.moveTo(mx2, my2); else ctx.lineTo(mx2, my2);
+            }
+            ctx.closePath();
+            ctx.fillStyle = pal.mane;
+            ctx.fill();
+            ctx.strokeStyle = pal.outline;
+            ctx.lineWidth = 2.2;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+            ctx.lineJoin = 'miter';
+            ctx.beginPath();
+            ctx.arc(cx - r * 0.12, cy, r * 1.28, 0, Math.PI * 2);
+            ctx.fillStyle = pal.maneHi;
+            ctx.fill();
+          } else if (kind === 'tiger') {
+            var tEars = [[cx - r * 0.68, cy - r * 0.82], [cx + r * 0.52, cy - r * 0.9]];
+            for (i = 0; i < tEars.length; i++) {
+              ctx.beginPath();
+              ctx.arc(tEars[i][0], tEars[i][1], r * 0.4, 0, Math.PI * 2);
+              ctx.fillStyle = pal.main;
+              ctx.fill();
+              ctx.strokeStyle = pal.outline;
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.arc(tEars[i][0], tEars[i][1], r * 0.2, 0, Math.PI * 2);
+              ctx.fillStyle = '#ffffff';
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(tEars[i][0], tEars[i][1], r * 0.1, 0, Math.PI * 2);
+              ctx.fillStyle = pal.pink;
+              ctx.fill();
+            }
+          } else if (kind === 'elephant') {
+            // huge floppy ear behind the head, flapping as it runs
+            var flap = state === 'running' ? Math.sin(elapsed * 10) * 0.09 : Math.sin(elapsed * 3) * 0.04;
+            ctx.save();
+            ctx.translate(cx - r * 0.35, cy - r * 0.55);
+            ctx.rotate(-0.25 + flap);
+            ctx.beginPath();
+            ctx.ellipse(-r * 0.45, r * 0.35, r * 0.95, r * 1.12, 0.18, 0, Math.PI * 2);
+            ctx.fillStyle = pal.dark;
+            ctx.fill();
+            ctx.strokeStyle = pal.outline;
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(-r * 0.42, r * 0.38, r * 0.68, r * 0.85, 0.18, 0, Math.PI * 2);
+            ctx.fillStyle = pal.pink;
+            ctx.globalAlpha = 0.55;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.restore();
           }
           // head shape: capybara gets its blunt rectangular snout
           if (kind === 'capybara') {
@@ -5128,6 +5473,27 @@
               ctx.beginPath();
               ctx.moveTo(cx + i * 4.5, cy - r + 2.5);
               ctx.lineTo(cx + i * 4.5, cy - r + 7.5);
+              ctx.stroke();
+            }
+            ctx.lineCap = 'butt';
+          }
+          if (kind === 'tiger') {
+            ctx.strokeStyle = pal.dark;
+            ctx.lineCap = 'round';
+            ctx.lineWidth = 2.8;
+            for (i = -1; i <= 1; i++) {
+              ctx.beginPath();
+              ctx.moveTo(cx + i * 5, cy - r + 2);
+              ctx.lineTo(cx + i * 5.6, cy - r + 8.5);
+              ctx.stroke();
+            }
+            // cheek stripes
+            ctx.lineWidth = 2.4;
+            var cheekY = [0.02, 0.3];
+            for (i = 0; i < cheekY.length; i++) {
+              ctx.beginPath();
+              ctx.moveTo(cx - r * 0.92, cy + r * cheekY[i]);
+              ctx.quadraticCurveTo(cx - r * 0.6, cy + r * (cheekY[i] + 0.1), cx - r * 0.38, cy + r * cheekY[i]);
               ctx.stroke();
             }
             ctx.lineCap = 'butt';
@@ -5222,8 +5588,97 @@
             ctx.quadraticCurveTo(cx + r * 0.8, cy + r * 0.7, cx + r * 1.04, cy + r * 0.58);
             ctx.stroke();
             ctx.lineCap = 'butt';
+          } else if (kind === 'lion' || kind === 'tiger') {
+            ctx.beginPath();
+            ctx.ellipse(cx + r * 0.55, cy + r * 0.4, r * 0.52, r * 0.38, 0, 0, Math.PI * 2);
+            ctx.fillStyle = pal.cream;
+            ctx.fill();
+            poly([[cx + r * 0.74, cy + r * 0.14], [cx + r * 1.04, cy + r * 0.14],
+                  [cx + r * 0.89, cy + r * 0.36]], pal.nose);
+            ctx.strokeStyle = pal.outline;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(cx + r * 0.89, cy + r * 0.36);
+            ctx.lineTo(cx + r * 0.89, cy + r * 0.5);
+            ctx.moveTo(cx + r * 0.89, cy + r * 0.5);
+            ctx.quadraticCurveTo(cx + r * 0.7, cy + r * 0.66, cx + r * 0.56, cy + r * 0.54);
+            ctx.moveTo(cx + r * 0.89, cy + r * 0.5);
+            ctx.quadraticCurveTo(cx + r * 1.02, cy + r * 0.64, cx + r * 1.1, cy + r * 0.5);
+            ctx.stroke();
+            // whisker dots
+            ctx.fillStyle = pal.outline;
+            var dots = [[0.62, 0.42], [0.78, 0.46], [0.66, 0.56]];
+            for (i = 0; i < dots.length; i++) {
+              ctx.beginPath();
+              ctx.arc(cx + r * dots[i][0], cy + r * dots[i][1], 1.1, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            if (kind === 'tiger') {
+              ctx.save();
+              ctx.globalAlpha = 0.55;
+              ctx.strokeStyle = pal.outline;
+              ctx.lineWidth = 1.3;
+              var twy = [0.04, 0.32, 0.58];
+              for (i = 0; i < twy.length; i++) {
+                ctx.beginPath();
+                ctx.moveTo(cx + r * 0.74, cy + r * 0.36);
+                ctx.lineTo(cx + r * 1.52, cy + r * twy[i]);
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
+          } else if (kind === 'elephant') {
+            // tusk curving out under the trunk
+            ctx.beginPath();
+            ctx.moveTo(cx + r * 0.62, cy + r * 0.52);
+            ctx.quadraticCurveTo(cx + r * 1.28, cy + r * 0.78, cx + r * 1.52, cy + r * 0.42);
+            ctx.quadraticCurveTo(cx + r * 1.18, cy + r * 0.58, cx + r * 0.68, cy + r * 0.72);
+            ctx.closePath();
+            ctx.fillStyle = '#fff8e7';
+            ctx.fill();
+            ctx.strokeStyle = pal.outline;
+            ctx.lineWidth = 1.7;
+            ctx.stroke();
+            // trunk: thick at the face, tapering down, swaying as it runs;
+            // raised a little while fire-breathing (fire comes from the tip)
+            var swayT = state === 'running' ? Math.sin(elapsed * 9) * 2.4 : Math.sin(elapsed * 3) * 1.2;
+            var liftT = fireTime > 0 ? -7 : 0;
+            var tipX = cx + r * 1.42 + swayT, tipY = cy + r * 1.18 + liftT;
+            ctx.lineCap = 'round';
+            var trunkPts = [
+              [cx + r * 0.78, cy + r * 0.05, 10.5],
+              [cx + r * 1.12, cy + r * 0.42 + liftT * 0.4, 8.6],
+              [cx + r * 1.3 + swayT * 0.6, cy + r * 0.82 + liftT * 0.75, 6.8],
+              [tipX, tipY, 5.2]
+            ];
+            for (var tp = 0; tp < 2; tp++) {
+              for (i = 0; i < trunkPts.length - 1; i++) {
+                ctx.beginPath();
+                ctx.moveTo(trunkPts[i][0], trunkPts[i][1]);
+                ctx.lineTo(trunkPts[i + 1][0], trunkPts[i + 1][1]);
+                ctx.strokeStyle = tp === 0 ? pal.outline : pal.main;
+                ctx.lineWidth = trunkPts[i][2] + (tp === 0 ? 3.4 : 0);
+                ctx.stroke();
+              }
+            }
+            // trunk rings
+            ctx.strokeStyle = pal.dark;
+            ctx.lineWidth = 1.6;
+            for (i = 1; i < trunkPts.length; i++) {
+              ctx.beginPath();
+              ctx.moveTo(trunkPts[i][0] - trunkPts[i][2] * 0.42, trunkPts[i][1]);
+              ctx.lineTo(trunkPts[i][0] + trunkPts[i][2] * 0.42, trunkPts[i][1]);
+              ctx.stroke();
+            }
+            ctx.lineCap = 'butt';
+            // nostril at the tip
+            ctx.beginPath();
+            ctx.arc(tipX, tipY, 2.1, 0, Math.PI * 2);
+            ctx.fillStyle = pal.outline;
+            ctx.fill();
           }
-          if (kind === 'cat' || kind === 'panda') {
+          if (kind === 'cat' || kind === 'panda' || kind === 'lion' ||
+              kind === 'tiger' || kind === 'elephant') {
             ctx.save();
             ctx.globalAlpha = 0.5;
             ctx.fillStyle = pal.pink;
@@ -5233,7 +5688,7 @@
             ctx.restore();
           }
           // eye (panda wears its black patch around it)
-          var ex = cx + r * (kind === 'capybara' ? 0.16 : 0.38);
+          var ex = cx + r * (kind === 'capybara' ? 0.16 : kind === 'elephant' ? 0.3 : 0.38);
           var ey = cy - r * 0.16;
           if (kind === 'panda') {
             ctx.beginPath();
@@ -5363,6 +5818,174 @@
             ctx.beginPath();
             ctx.ellipse(x, y + r * 0.55, r * 0.3, r * 0.42, 0, 0, Math.PI * 2);
             ctx.fill();
+          } else if (kind === 'bolt') {
+            poly([[x + r * 0.35, y - r * 1.15], [x - r * 0.62, y + r * 0.25],
+                  [x - r * 0.05, y + r * 0.25], [x - r * 0.35, y + r * 1.15],
+                  [x + r * 0.62, y - r * 0.25], [x + r * 0.05, y - r * 0.25]], color);
+          } else if (kind === 'anchor') {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = r * 0.34;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(x, y - r * 0.72, r * 0.34, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y - r * 0.38);
+            ctx.lineTo(x, y + r * 0.95);
+            ctx.moveTo(x - r * 0.62, y - r * 0.05);
+            ctx.lineTo(x + r * 0.62, y - r * 0.05);
+            ctx.moveTo(x - r * 0.85, y + r * 0.35);
+            ctx.quadraticCurveTo(x - r * 0.8, y + r * 1.05, x, y + r * 1.05);
+            ctx.quadraticCurveTo(x + r * 0.8, y + r * 1.05, x + r * 0.85, y + r * 0.35);
+            ctx.stroke();
+            ctx.lineCap = 'butt';
+          } else if (kind === 'gem') {
+            poly([[x - r * 0.85, y - r * 0.45], [x + r * 0.85, y - r * 0.45],
+                  [x, y + r * 1.05]], color);
+            poly([[x - r * 0.85, y - r * 0.45], [x - r * 0.3, y - r * 0.95],
+                  [x + r * 0.3, y - r * 0.95], [x + r * 0.85, y - r * 0.45]], color);
+            ctx.strokeStyle = bg;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(x - r * 0.85, y - r * 0.45);
+            ctx.lineTo(x + r * 0.85, y - r * 0.45);
+            ctx.moveTo(x - r * 0.3, y - r * 0.95);
+            ctx.lineTo(x, y + r * 1.05);
+            ctx.moveTo(x + r * 0.3, y - r * 0.95);
+            ctx.lineTo(x, y + r * 1.05);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.beginPath();
+            ctx.arc(x - r * 0.32, y - r * 0.62, r * 0.16, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        /* Extra headgear shared by the newer skins (animals + dino):
+           wizard hat, crown, detective cap, fire helmet, eye mask.
+           cx/topY/r describe the head; eyeY is where the eye sits. */
+        function drawGenericHat(kind, cx, topY, r, outfit, eyeY) {
+          var i;
+          if (kind === 'wizard') {
+            // tall pointy hat with a floppy tip and gold stars
+            ctx.beginPath();
+            ctx.moveTo(cx - 13, topY + 1);
+            ctx.quadraticCurveTo(cx - 6, topY - 20, cx + 3, topY - 30);
+            ctx.quadraticCurveTo(cx + 12, topY - 36, cx + 17, topY - 30);
+            ctx.quadraticCurveTo(cx + 10, topY - 24, cx + 11, topY - 12);
+            ctx.quadraticCurveTo(cx + 12, topY - 4, cx + 13, topY + 1);
+            ctx.closePath();
+            ctx.fillStyle = outfit.main;
+            ctx.fill();
+            ctx.strokeStyle = outfit.dark;
+            ctx.lineWidth = 1.9;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+            ctx.lineJoin = 'miter';
+            ctx.fillStyle = outfit.trim;
+            ctx.fillRect(cx - 12, topY - 5, 24, 5);
+            ctx.beginPath();
+            ctx.ellipse(cx, topY + 1.5, 19, 4.6, 0, 0, Math.PI * 2);
+            ctx.fillStyle = outfit.main;
+            ctx.fill();
+            ctx.strokeStyle = outfit.dark;
+            ctx.stroke();
+            drawEmblem('star', cx - 3, topY - 14, 4.6, outfit.trim, outfit.main);
+            drawEmblem('star', cx + 6, topY - 23, 3.4, outfit.accent, outfit.main);
+            ctx.beginPath();
+            ctx.arc(cx + 17, topY - 30, 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = outfit.trim;
+            ctx.fill();
+          } else if (kind === 'crown') {
+            var cw = 23, cx0 = cx - cw / 2, cy0 = topY + 1;
+            ctx.beginPath();
+            ctx.moveTo(cx0, cy0);
+            ctx.lineTo(cx0, cy0 - 10);
+            ctx.lineTo(cx0 + cw * 0.25, cy0 - 5);
+            ctx.lineTo(cx0 + cw * 0.5, cy0 - 14);
+            ctx.lineTo(cx0 + cw * 0.75, cy0 - 5);
+            ctx.lineTo(cx0 + cw, cy0 - 10);
+            ctx.lineTo(cx0 + cw, cy0);
+            ctx.closePath();
+            ctx.fillStyle = '#ffd23f';
+            ctx.fill();
+            ctx.strokeStyle = '#9a6200';
+            ctx.lineWidth = 1.8;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+            ctx.lineJoin = 'miter';
+            var jewels = ['#e63950', '#2a9d8f', '#4361ee'];
+            for (i = 0; i < 3; i++) {
+              ctx.beginPath();
+              ctx.arc(cx0 + cw * (0.22 + i * 0.28), cy0 - 3.4, 2.3, 0, Math.PI * 2);
+              ctx.fillStyle = jewels[i];
+              ctx.fill();
+            }
+          } else if (kind === 'detective') {
+            // deerstalker: dome, front+back peaks, ear flaps, check band
+            ctx.beginPath();
+            ctx.arc(cx, topY + 2, 13, Math.PI, 0);
+            ctx.closePath();
+            ctx.fillStyle = outfit.main;
+            ctx.fill();
+            ctx.strokeStyle = outfit.dark;
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            ctx.fillStyle = outfit.trim;
+            ctx.fillRect(cx - 13, topY - 3, 26, 5);
+            ctx.fillStyle = outfit.accent;
+            for (i = 0; i < 4; i++) ctx.fillRect(cx - 11 + i * 6.5, topY - 3, 3, 5);
+            ctx.beginPath();
+            ctx.ellipse(cx + 15, topY + 3, 8, 3, 0.15, 0, Math.PI * 2);
+            ctx.ellipse(cx - 15, topY + 3, 8, 3, -0.15, 0, Math.PI * 2);
+            ctx.fillStyle = outfit.main;
+            ctx.fill();
+            ctx.strokeStyle = outfit.dark;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(cx - 11, topY + 9, 4.5, 7, 0.15, 0, Math.PI * 2);
+            ctx.fillStyle = outfit.trim;
+            ctx.fill();
+            ctx.stroke();
+          } else if (kind === 'fire') {
+            // fire helmet: red dome, wide brim, gold shield
+            ctx.beginPath();
+            ctx.ellipse(cx, topY + 3, 20, 5, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#8f1d2c';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(cx, topY + 3, 13.5, Math.PI, 0);
+            ctx.closePath();
+            ctx.fillStyle = '#e63950';
+            ctx.fill();
+            ctx.strokeStyle = '#8f1d2c';
+            ctx.lineWidth = 1.9;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(cx, topY + 1, 19.4, 4.4, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#e63950';
+            ctx.fill();
+            ctx.stroke();
+            outfitRoundRect(cx + 2, topY - 12, 10, 12, 3, '#ffd23f', '#9a6200');
+            drawEmblem('flame', cx + 7, topY - 6, 3.6, '#c1121f', '#ffd23f');
+          } else if (kind === 'mask') {
+            ctx.beginPath();
+            ctx.ellipse(cx + r * 0.28, eyeY, r * 0.8, r * 0.44, -0.08, 0, Math.PI * 2);
+            ctx.fillStyle = outfit.trim;
+            ctx.fill();
+            ctx.strokeStyle = outfit.dark;
+            ctx.lineWidth = 1.7;
+            ctx.stroke();
+            if (!dino.dead) {
+              ctx.beginPath();
+              ctx.ellipse(cx + r * 0.38, eyeY, 4.6, 3.4, 0, 0, Math.PI * 2);
+              ctx.fillStyle = '#ffffff';
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(cx + r * 0.42, eyeY, 2.2, 0, Math.PI * 2);
+              ctx.fillStyle = '#26221f';
+              ctx.fill();
+            }
           }
         }
 
@@ -5608,6 +6231,8 @@
             outfitRoundRect(headCx - 12, topY - 6, 24, 8, 3, '#ffffff', '#b9c6d2');
             ctx.fillStyle = outfit.trim;
             ctx.fillRect(headCx - 12, topY + 0.5, 24, 3);
+          } else if (outfit.hat) {
+            drawGenericHat(outfit.hat, headCx, topY, r, outfit, headCy - r * 0.16);
           }
         }
         function drawAnimalInner() {
@@ -5656,6 +6281,33 @@
             ctx.ellipse(g.bodyCx + 15, g.bodyCy + 1, 9, g.ry + 2, 0, 0, Math.PI * 2);
             ctx.fillStyle = pal.dark;
             ctx.fill();
+          } else if (equippedAnimal === 'tiger') {
+            ctx.strokeStyle = pal.dark;
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            var tStripes = [-16, -6, 4, 14];
+            for (var ti = 0; ti < tStripes.length; ti++) {
+              ctx.beginPath();
+              ctx.moveTo(g.bodyCx + tStripes[ti], g.bodyCy - g.ry + 1);
+              ctx.quadraticCurveTo(g.bodyCx + tStripes[ti] + 2.5, g.bodyCy - g.ry * 0.4,
+                                   g.bodyCx + tStripes[ti] + 4, g.bodyCy + g.ry * 0.12);
+              ctx.stroke();
+            }
+            ctx.lineCap = 'butt';
+          } else if (equippedAnimal === 'elephant') {
+            // soft wrinkle arcs on the flank
+            ctx.strokeStyle = pal.dark;
+            ctx.globalAlpha = 0.5;
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            var wrinkles = [-14, -2, 10];
+            for (var wi = 0; wi < wrinkles.length; wi++) {
+              ctx.beginPath();
+              ctx.arc(g.bodyCx + wrinkles[wi], g.bodyCy - 2, 9, Math.PI * 0.15, Math.PI * 0.85);
+              ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+            ctx.lineCap = 'butt';
           } else if (equippedAnimal === 'capybara') {
             ctx.save();
             ctx.globalAlpha = 0.35;
@@ -6797,9 +7449,9 @@
 
       function sanitizeProfile(raw, enteredName) {
         const p = raw || {};
-        const unlockedAnimals = uniqValid(p.unlockedAnimals, ANIMAL_IDS, 5);
+        const unlockedAnimals = uniqValid(p.unlockedAnimals, ANIMAL_IDS, 8);
         if (!unlockedAnimals.includes('dinosaur')) unlockedAnimals.unshift('dinosaur');
-        const unlockedSkins = uniqValid(p.unlockedSkins, Object.keys(SKIN_BY_ID), 15);
+        const unlockedSkins = uniqValid(p.unlockedSkins, Object.keys(SKIN_BY_ID), 40);
         for (const id of CLASSIC_SKINS) if (!unlockedSkins.includes(id)) unlockedSkins.push(id);
         let selectedAnimal = ANIMAL_IDS.includes(p.selectedAnimal) && unlockedAnimals.includes(p.selectedAnimal)
           ? p.selectedAnimal : 'dinosaur';
@@ -6823,8 +7475,8 @@
           displayName: cleanName(enteredName || p.displayName) || 'Runner',
           bestScore: clampInt(p.bestScore, 1000000),
           coins: clampInt(p.coins, 1000000),
-          unlockedAnimals: unlockedAnimals.slice(0, 5),
-          unlockedSkins: unlockedSkins.slice(0, 15),
+          unlockedAnimals: unlockedAnimals.slice(0, 8),
+          unlockedSkins: unlockedSkins.slice(0, 40),
           selectedAnimal, selectedSkin, equippedSkins
         };
       }
