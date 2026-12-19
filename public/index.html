@@ -1869,20 +1869,32 @@
 
         /* Current scene blend, derived from the score. The last stretch of
            each leg crossfades into the next destination. */
+        var sceneBlendState = { cur: SCENES[0], next: SCENES[1], idx: 0, frac: 0, blend: 0 };
         function sceneBlend() {
           var leg = score / SCENE_POINTS;
           var idx = Math.floor(leg) % SCENES.length;
           var frac = leg - Math.floor(leg);
-          var blend = frac > 0.86 ? smooth((frac - 0.86) / 0.14) : 0;
-          return { cur: SCENES[idx], next: SCENES[(idx + 1) % SCENES.length],
-                   idx: idx, frac: frac, blend: blend };
+          sceneBlendState.cur = SCENES[idx];
+          sceneBlendState.next = SCENES[(idx + 1) % SCENES.length];
+          sceneBlendState.idx = idx;
+          sceneBlendState.frac = frac;
+          sceneBlendState.blend = frac > 0.86 ? smooth((frac - 0.86) / 0.14) : 0;
+          return sceneBlendState;
         }
+        var blendedSceneState = { skyTop: [0,0,0], skyBot: [0,0,0], far: [0,0,0],
+          mid: [0,0,0], ground: [0,0,0], groundLine: [0,0,0], sun: [0,0,0],
+          particle: [0,0,0], dark: 0 };
+        var BLEND_FIELDS = ['skyTop','skyBot','far','mid','ground','groundLine','sun','particle'];
         function blendedScene(sb) {
-          var a = sb.cur, b = sb.next, t = sb.blend, out = {};
-          var fields = ['skyTop', 'skyBot', 'far', 'mid', 'ground', 'groundLine', 'sun', 'particle'];
-          for (var i = 0; i < fields.length; i++) out[fields[i]] = mixArr(a[fields[i]], b[fields[i]], t);
-          out.dark = a.dark + (b.dark - a.dark) * t;
-          return out;
+          var a = sb.cur, b = sb.next, t = sb.blend;
+          for (var i = 0; i < BLEND_FIELDS.length; i++) {
+            var f = BLEND_FIELDS[i], av = a[f], bv = b[f], out = blendedSceneState[f];
+            out[0] = av[0] + (bv[0] - av[0]) * t;
+            out[1] = av[1] + (bv[1] - av[1]) * t;
+            out[2] = av[2] + (bv[2] - av[2]) * t;
+          }
+          blendedSceneState.dark = a.dark + (b.dark - a.dark) * t;
+          return blendedSceneState;
         }
         function updateLocation(sb) {
           var display = sb.blend > 0.5 ? (sb.idx + 1) % SCENES.length : sb.idx;
@@ -2771,7 +2783,7 @@
         var state = 'menu'; // menu | running | over | paused
         var gameMode = 'normal'; // normal | boss
         var boss = null;
-        var bullets = [], bombs = [], bossFloaters = [];
+        var bullets = [], bombs = [], bossFloaters = [], explosions = [];
         var shootHeld = false, bossCoinsBanked = true;
         function bossCoinsEarned() { return boss ? Math.floor(boss.damage / 25) : 0; }
         var score = 0;
@@ -2894,7 +2906,7 @@
           runCoinsBanked = false;
           lastBankedCoins = 0;
           runRecorded = false;
-          bullets = []; bombs = []; shootHeld = false;
+          bullets = []; bombs = []; explosions = []; shootHeld = false;
         }
 
         function seedScenery() {
@@ -2943,10 +2955,9 @@
           }
           if (effects.length > 340) effects.splice(0, effects.length - 340);
         }
+        var CONFETTI_COLORS = ['#ffd23f', '#ff5d73', '#4cc9f0', '#80ed99', '#c77dff', '#ffffff'];
         function confetti(x, y, count) {
-          burst(x, y, count,
-                ['#ffd23f', '#ff5d73', '#4cc9f0', '#80ed99', '#c77dff', '#ffffff'],
-                260, 340, 3.4);
+          burst(x, y, count, CONFETTI_COLORS, 260, 340, 3.4);
         }
         function floater(x, y, text, color, size) {
           floaters.push({ x: x, y: y, text: text, color: color || '#ffffff',
@@ -3261,7 +3272,9 @@
           var banked = bankBossCoins();
           sfxExplosion(true);
           if (canVibrate) { try { navigator.vibrate([90, 50, 90]); } catch (e) {} }
-          burst(DINO_X + 28, GROUND_Y - dino.y - 26, 34,
+          explosions.push({ x: DINO_X + 28, y: GROUND_Y - dino.y - 26,
+                            life: 0, maxLife: 0.5, scale: 1.25 });
+          burst(DINO_X + 28, GROUND_Y - dino.y - 26, 22,
                 ['#ff5d73', '#ffd23f', '#ff8c42', '#ffffff'], 250, 520, 3.6);
           document.getElementById('bossDamageScore').textContent = Math.floor(boss.damage);
           document.getElementById('bossResultsMeta').textContent =
@@ -3394,6 +3407,19 @@
           if (celebrationEl) celebrationEl.hidden = true;
           celebrationData = null;
         }
+        var celebConfettiPool = null;
+        function prepareCelebrationConfetti() {
+          if (celebConfettiPool) return celebConfettiPool;
+          celebConfettiPool = [];
+          if (!celebConfettiEl) return celebConfettiPool;
+          celebConfettiEl.innerHTML = '';
+          for (var i = 0; i < 70; i++) {
+            var piece = document.createElement('span');
+            celebConfettiEl.appendChild(piece);
+            celebConfettiPool.push(piece);
+          }
+          return celebConfettiPool;
+        }
         function showCelebration(data) {
           celebrationData = data;
           celebrationShownAt = Date.now();
@@ -3404,19 +3430,21 @@
           if (data.rank > 0) meta.push('\uD83C\uDFC6 #' + data.rank);
           celebMetaEl.textContent = meta.join('  \u00b7  ');
           celebNoteEl.textContent = '';
-          // falling confetti pieces
-          celebConfettiEl.innerHTML = '';
+          // falling confetti pieces (DOM pool built during loading)
+          var pieces = prepareCelebrationConfetti();
           var colors = ['#ffd23f', '#ff5d73', '#4cc9f0', '#80ed99', '#c77dff', '#ffffff', '#ff9f1c'];
-          for (var i = 0; i < 70; i++) {
-            var piece = document.createElement('span');
+          for (var i = 0; i < pieces.length; i++) {
+            var piece = pieces[i];
             var size = 6 + Math.random() * 8;
             piece.style.left = (Math.random() * 100) + '%';
             piece.style.width = size + 'px';
             piece.style.height = (size * (0.4 + Math.random() * 0.9)) + 'px';
             piece.style.background = colors[i % colors.length];
+            piece.style.animation = 'none';
+            void piece.offsetWidth; // restart the fall animation
+            piece.style.animation = '';
             piece.style.animationDuration = (2.6 + Math.random() * 2.6) + 's';
             piece.style.animationDelay = (-Math.random() * 4) + 's';
-            celebConfettiEl.appendChild(piece);
           }
           celebrationEl.hidden = false;
           // the player's own animal + skin, large, reusing the sprite painter
@@ -3765,6 +3793,10 @@
               ef.vx *= 0.68;
             }
           }
+          for (i = explosions.length - 1; i >= 0; i--) {
+            explosions[i].life += dt;
+            if (explosions[i].life >= explosions[i].maxLife) explosions.splice(i, 1);
+          }
           // landing shockwaves expand and fade even between runs
           for (i = shockwaves.length - 1; i >= 0; i--) {
             shockwaves[i].life += dt;
@@ -4097,7 +4129,9 @@
         }
         function explodeBomb(b, directHit) {
           var ex = b.x, ey = b.y;
-          burst(ex, ey, 30, ['#ffd23f', '#ff8c42', '#f2542d', '#3a3a3a', '#ffffff'],
+          explosions.push({ x: ex, y: ey, life: 0, maxLife: 0.42, scale: 1 });
+          if (explosions.length > 12) explosions.splice(0, explosions.length - 12);
+          burst(ex, ey, 18, ['#ffd23f', '#ff8c42', '#f2542d', '#3a3a3a', '#ffffff'],
                 300, 620, 4);
           if (ey > GROUND_Y - 34)
             shockwaves.push({ x: ex, life: 0, delay: 0, maxLife: 0.45, strength: 0.9 });
@@ -4392,12 +4426,12 @@
 
         /* Coin wallet chip in the stage: banked coins plus what the
            current run's score has earned so far. */
-        var coinChipLabel = '';
+        var coinChipWalletShown = -1, coinChipPendingShown = -1;
         function updateCoinChip() {
           var pending = pendingCoins();
-          var label = walletCoins + '|' + pending;
-          if (label === coinChipLabel) return;
-          coinChipLabel = label;
+          if (walletCoins === coinChipWalletShown && pending === coinChipPendingShown) return;
+          coinChipWalletShown = walletCoins;
+          coinChipPendingShown = pending;
           coinChipWallet.textContent = walletCoins;
           coinChipPending.textContent = pending > 0 ? '+' + pending : '';
         }
@@ -4612,7 +4646,7 @@
             }
             aEntry.btn.setAttribute('aria-pressed', aEquipped ? 'true' : 'false');
           }
-          coinChipLabel = '';
+          coinChipWalletShown = -1; coinChipPendingShown = -1;
           updateCoinChip();
           updateBossMenu();
           updateWeaponUI();
@@ -4739,16 +4773,13 @@
             var rect = cv.getBoundingClientRect();
             if (rect.width < 10) return;
             var dpr = Math.min(2, window.devicePixelRatio || 1);
-            cv.width = Math.round(rect.width * dpr);
-            cv.height = Math.round(rect.height * dpr);
-            var g = cv.getContext('2d');
-            g.setTransform(cv.width / 170, 0, 0, cv.height / 95, 0, 0);
-            var grad = g.createLinearGradient(0, 0, 0, 95);
-            grad.addColorStop(0, '#3d5269'); grad.addColorStop(1, '#16222e');
-            g.fillStyle = grad; g.fillRect(0, 0, 170, 95);
-            g.fillStyle = 'rgba(255,210,63,0.16)';
-            g.beginPath(); g.ellipse(85, 50, 72, 30, 0, 0, Math.PI * 2); g.fill();
-            drawGunShape(g, gun, 85, 46, 1.55, -0.06);
+            var pw = Math.round(rect.width * dpr), ph = Math.round(rect.height * dpr);
+            var key = gun.id + '|' + pw + 'x' + ph;
+            if (cv._bakeKey === key && cv.width === pw && cv.height === ph) return;
+            cv._bakeKey = key;
+            cv.width = pw; cv.height = ph;
+            var spr = weaponPreviewSprite(gun);
+            cv.getContext('2d').drawImage(spr, 0, 0, pw, ph);
           });
         }
         function updateWeaponUI() {
@@ -4863,15 +4894,29 @@
         /* Draw a runner (animal + outfit) onto a preview canvas, reusing
            the exact in-game sprite + outfit code by temporarily pointing
            the shared drawing state at the preview. */
-        function drawPreviewDino(cv, animalId, skinId, logicalW, logicalH, groundY, dinoX, running, backdrop) {
-          var rect = cv.getBoundingClientRect();
-          if (rect.width < 10 || rect.height < 10) return;
-          var bakeKey = animalId + '|' + skinId + '|' + Math.round(rect.width) + 'x' + Math.round(rect.height);
-          if (!running && cv._bakeKey === bakeKey) return; // pre-baked preview, unchanged
-          if (!running) cv._bakeKey = bakeKey;
+        function drawPreviewDino(cv, animalId, skinId, logicalW, logicalH, groundY, dinoX, running, backdrop, forcedPw, forcedPh) {
+          var rect = forcedPw ? null : cv.getBoundingClientRect();
+          if (!forcedPw && (rect.width < 10 || rect.height < 10)) return;
           var dpr = Math.min(2, window.devicePixelRatio || 1);
-          var pw = Math.round(rect.width * dpr), ph = Math.round(rect.height * dpr);
+          var pw = forcedPw || Math.round(rect.width * dpr);
+          var ph = forcedPh || Math.round(rect.height * dpr);
+          var bakeKey = animalId + '|' + skinId + '|' + logicalW + 'x' + logicalH;
+          if (!running && cv._bakeKey === bakeKey && cv.width === pw && cv.height === ph) return;
+          if (!running) {
+            var cachedPreview = spriteCache['preview:' + bakeKey];
+            if (cachedPreview) {
+              if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+              cv.getContext('2d').drawImage(cachedPreview, 0, 0, pw, ph);
+              cv._bakeKey = bakeKey;
+              return;
+            }
+            cv._bakeKey = bakeKey;
+          }
           if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+          var previewTarget = cv;
+          if (!running) {
+            previewTarget = makeCanvas(pw, ph);
+          }
           var saved = {
             ctx: ctx, skin: equippedSkin, animal: equippedAnimal, state: state,
             dinoX: DINO_X, groundY: GROUND_Y, feverBoost: feverBoost,
@@ -4879,7 +4924,7 @@
             dead: dino.dead, legFrame: dino.legFrame, blink: dino.blinkTimer,
             squash: dino.squash, wobble: dino.wobble, dizzy: dino.dizzy, flipT: dino.flipT
           };
-          ctx = cv.getContext('2d');
+          ctx = previewTarget.getContext('2d');
           var scale = Math.min(pw / logicalW, ph / logicalH);
           ctx.setTransform(scale, 0, 0, scale,
                            (pw - logicalW * scale) / 2, (ph - logicalH * scale) / 2);
@@ -4917,26 +4962,19 @@
           dino.legFrame = saved.legFrame; dino.blinkTimer = saved.blink;
           dino.squash = saved.squash; dino.wobble = saved.wobble;
           dino.dizzy = saved.dizzy; dino.flipT = saved.flipT;
+          if (!running) {
+            if (Object.keys(spriteCache).length > 900) {
+              Object.keys(spriteCache).forEach(function (k) {
+                if (k.indexOf('preview:') === 0) delete spriteCache[k];
+              });
+            }
+            spriteCache['preview:' + bakeKey] = previewTarget;
+            cv.getContext('2d').drawImage(previewTarget, 0, 0, pw, ph);
+          }
         }
 
         function previewBackdrop() {
-          // sky, sun, cloud and ground behind the runner
-          var sky = ctx.createLinearGradient(0, 0, 0, 104);
-          sky.addColorStop(0, '#8ecfee');
-          sky.addColorStop(1, '#e6f5fd');
-          ctx.fillStyle = sky;
-          ctx.fillRect(-40, -20, 250, 165);
-          ctx.fillStyle = '#ffd65a';
-          ctx.beginPath(); ctx.arc(146, 24, 13, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = 'rgba(255,255,255,0.9)';
-          ctx.beginPath();
-          ctx.ellipse(34, 26, 20, 8, 0, 0, Math.PI * 2);
-          ctx.ellipse(48, 21, 15, 7, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#f2cf92';
-          ctx.fillRect(-40, 104, 250, 41);
-          ctx.fillStyle = '#d9a85e';
-          ctx.fillRect(-40, 104, 250, 3);
+          ctx.drawImage(previewBackdropSprite(), -40, -20, 250, 165);
         }
 
         /* Skin previews show the browsed animal wearing each of its
@@ -4964,16 +5002,7 @@
 
         function drawHeroPreview(cv) {
           drawPreviewDino(cv || heroCanvas, equippedAnimal, equippedSkin, 190, 140, 112, 56, true, function () {
-            // sandy mound the hero stands on, with a cactus for company
-            ctx.fillStyle = '#f2cf92';
-            ctx.beginPath();
-            ctx.ellipse(95, 124, 98, 20, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#e6bc76';
-            ctx.beginPath();
-            ctx.ellipse(95, 120, 98, 17, 0, 0, Math.PI * 2);
-            ctx.fill();
-            drawCactusUnit(150, 46, 24, '#1aa85c', 7);
+            ctx.drawImage(heroBackdropSprite(), -10, 58, 210, 86);
           });
         }
 
@@ -5435,14 +5464,15 @@
         }
 
         var auroraGradCache = {};
+        var AURORA_BANDS = [
+          { y: 46, amp: 20, col: 'rgba(80,255,190,', a: 0.34, sp: 0.35 },
+          { y: 74, amp: 26, col: 'rgba(90,200,255,', a: 0.26, sp: 0.22 },
+          { y: 104, amp: 18, col: 'rgba(190,120,255,', a: 0.18, sp: 0.16 }
+        ];
         function drawAurora(alpha) {
           if (alpha <= 0.01) return;
           ctx.save();
-          var bands = [
-            { y: 46, amp: 20, col: 'rgba(80,255,190,', a: 0.34, sp: 0.35 },
-            { y: 74, amp: 26, col: 'rgba(90,200,255,', a: 0.26, sp: 0.22 },
-            { y: 104, amp: 18, col: 'rgba(190,120,255,', a: 0.18, sp: 0.16 }
-          ];
+          var bands = AURORA_BANDS;
           for (var b = 0; b < bands.length; b++) {
             var band = bands[b];
             var gk = b + ':' + Math.round(alpha * 20);
@@ -7268,16 +7298,17 @@
            a wide red outer cone, orange middle, pale-yellow core —
            plus a glow at the mouth. Length matches flameReach(), the
            same cone that burns obstacles. */
+        var FLAME_TONGUES = [
+          { len: 1.0, half: 58, col: 'rgba(242,84,45,0.55)', wob: 0 },
+          { len: 0.82, half: 40, col: 'rgba(255,140,42,0.72)', wob: 2.1 },
+          { len: 0.60, half: 24, col: 'rgba(255,210,63,0.88)', wob: 4.2 },
+          { len: 0.38, half: 13, col: 'rgba(255,246,200,0.95)', wob: 1.3 }
+        ];
         function drawFlame() {
           if (fireTime <= 0 || state !== 'running') return;
           var mp = mouthPos();
           var reach = flameReach();
-          var tongues = [
-            { len: 1.0, half: 58, col: 'rgba(242,84,45,0.55)', wob: 0 },
-            { len: 0.82, half: 40, col: 'rgba(255,140,42,0.72)', wob: 2.1 },
-            { len: 0.60, half: 24, col: 'rgba(255,210,63,0.88)', wob: 4.2 },
-            { len: 0.38, half: 13, col: 'rgba(255,246,200,0.95)', wob: 1.3 }
-          ];
+          var tongues = FLAME_TONGUES;
           ctx.save();
           ctx.lineJoin = 'round';
           for (var t = 0; t < tongues.length; t++) {
@@ -7312,7 +7343,7 @@
         var runnerPrepared = {};    // "animal|skin" -> true
         var bakingRunner = false;
         var assetsReady = false;
-        var bakeStats = { sceneLayers: 0, runnerSprites: 0, ready: false };
+        var bakeStats = { sceneLayers: 0, runnerSprites: 0, bossSprites: 0, fxSprites: 0, ready: false };
         window.__bakeStats = bakeStats;
 
         function makeCanvas(w, h) {
@@ -7707,6 +7738,318 @@
           spriteCache[key] = c;
           return c;
         }
+
+        function muzzleFlashSprite(kind) {
+          var key = 'muzzle:' + kind;
+          if (spriteCache[key]) return spriteCache[key];
+          var c = makeCanvas(112, 64), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          g.translate(kind === 'heli' ? 38 : 8, 16);
+          g.fillStyle = '#ffd23f';
+          g.beginPath();
+          if (kind === 'heli') {
+            g.moveTo(0, 0); g.lineTo(-28, -7); g.lineTo(-20, 0); g.lineTo(-28, 7);
+          } else {
+            g.moveTo(0, 0); g.lineTo(18, -6); g.lineTo(13, 0); g.lineTo(18, 6);
+          }
+          g.closePath(); g.fill();
+          g.fillStyle = '#fff3b0';
+          g.beginPath(); g.arc(kind === 'heli' ? -4 : 4, 0, 4.5, 0, Math.PI * 2); g.fill();
+          spriteCache[key] = c;
+          return c;
+        }
+        function tracerSprite() {
+          if (spriteCache.tracer) return spriteCache.tracer;
+          var c = makeCanvas(96, 24), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          var grad = g.createLinearGradient(2, 0, 46, 0);
+          grad.addColorStop(0, 'rgba(255,210,63,0)');
+          grad.addColorStop(0.65, 'rgba(255,210,63,0.95)');
+          grad.addColorStop(1, '#ffffff');
+          g.strokeStyle = grad; g.lineWidth = 3; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(2, 6); g.lineTo(44, 6); g.stroke();
+          g.fillStyle = '#ffffff';
+          g.beginPath(); g.arc(45, 6, 2.2, 0, Math.PI * 2); g.fill();
+          spriteCache.tracer = c;
+          return c;
+        }
+        function aimDashSprite() {
+          if (spriteCache.aimDash) return spriteCache.aimDash;
+          var c = makeCanvas(76, 12), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          g.strokeStyle = '#e63950'; g.lineWidth = 2.5; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(1, 3); g.lineTo(11, 3); g.stroke();
+          g.beginPath(); g.moveTo(20, 3); g.lineTo(30, 3); g.stroke();
+          spriteCache.aimDash = c;
+          return c;
+        }
+        function glintSprite() {
+          if (spriteCache.glint) return spriteCache.glint;
+          var c = makeCanvas(64, 64), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          g.fillStyle = '#ffd23f';
+          g.beginPath(); g.arc(16, 16, 8.5, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#ffffff';
+          g.beginPath(); g.arc(16, 16, 3.8, 0, Math.PI * 2); g.fill();
+          spriteCache.glint = c;
+          return c;
+        }
+        function explosionSprite(frame) {
+          var key = 'explosion:' + frame;
+          if (spriteCache[key]) return spriteCache[key];
+          var c = makeCanvas(192, 192), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          g.translate(48, 48);
+          var t = frame / 5;
+          var radius = 14 + t * 34;
+          var grad = g.createRadialGradient(0, 0, 2, 0, 0, radius);
+          grad.addColorStop(0, 'rgba(255,246,200,' + (0.98 - t * 0.35) + ')');
+          grad.addColorStop(0.38, 'rgba(255,210,63,' + (0.92 - t * 0.42) + ')');
+          grad.addColorStop(0.72, 'rgba(255,92,45,' + (0.72 - t * 0.45) + ')');
+          grad.addColorStop(1, 'rgba(58,58,58,0)');
+          g.fillStyle = grad;
+          g.beginPath(); g.arc(0, 0, radius, 0, Math.PI * 2); g.fill();
+          g.fillStyle = 'rgba(255,140,42,' + (0.85 - t * 0.55) + ')';
+          for (var i = 0; i < 10; i++) {
+            var a = i / 10 * Math.PI * 2 + frame * 0.23;
+            var len = radius * (0.82 + ((i * 37 + frame * 11) % 10) / 28);
+            g.save(); g.rotate(a);
+            g.beginPath();
+            g.moveTo(radius * 0.35, -4);
+            g.lineTo(len, 0);
+            g.lineTo(radius * 0.35, 4);
+            g.closePath(); g.fill();
+            g.restore();
+          }
+          if (frame >= 3) {
+            g.fillStyle = 'rgba(58,64,74,' + (0.16 + t * 0.22) + ')';
+            for (var j = 0; j < 6; j++) {
+              var sa = j / 6 * Math.PI * 2 + 0.4;
+              g.beginPath();
+              g.ellipse(Math.cos(sa) * radius * 0.62, Math.sin(sa) * radius * 0.48 - t * 8,
+                        10 + t * 9, 7 + t * 6, sa, 0, Math.PI * 2);
+              g.fill();
+            }
+          }
+          spriteCache[key] = c;
+          return c;
+        }
+        var particleSpriteByColor = {};
+        function particleSprite(color) {
+          if (particleSpriteByColor[color]) return particleSpriteByColor[color];
+          var r = 255, g = 255, b = 255, a = 1, m;
+          if ((m = /^#([0-9a-f]{6})$/i.exec(color))) {
+            r = parseInt(m[1].slice(0, 2), 16);
+            g = parseInt(m[1].slice(2, 4), 16);
+            b = parseInt(m[1].slice(4, 6), 16);
+          } else if ((m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)/.exec(color))) {
+            r = +m[1]; g = +m[2]; b = +m[3];
+            if (m[4] !== undefined) a = parseFloat(m[4]);
+          }
+          var q = function (v) { return Math.min(255, Math.round(v / 24) * 24); };
+          var key = 'particle:' + q(r) + ',' + q(g) + ',' + q(b);
+          var c = spriteCache[key];
+          if (!c) {
+            c = makeCanvas(48, 48);
+            var grad = c.getContext('2d').createRadialGradient(24, 24, 4, 24, 24, 23);
+            var solid = 'rgb(' + q(r) + ',' + q(g) + ',' + q(b) + ')';
+            grad.addColorStop(0, solid);
+            grad.addColorStop(0.78, solid);
+            grad.addColorStop(1, 'rgba(255,255,255,0)');
+            var gg = c.getContext('2d');
+            gg.fillStyle = grad;
+            gg.beginPath(); gg.arc(24, 24, 23, 0, Math.PI * 2); gg.fill();
+            spriteCache[key] = c;
+          }
+          var entry = { canvas: c, alpha: a };
+          if (Object.keys(particleSpriteByColor).length > 400) particleSpriteByColor = {};
+          particleSpriteByColor[color] = entry;
+          return entry;
+        }
+        var floaterMeasureCtx = null;
+        function floaterSprite(text, color, size) {
+          var key = 'floater:' + size + '|' + color + '|' + text;
+          if (spriteCache[key]) return spriteCache[key];
+          if (!floaterMeasureCtx) floaterMeasureCtx = makeCanvas(2, 2).getContext('2d');
+          var font = '800 ' + size + 'px ui-monospace, Menlo, Consolas, monospace';
+          floaterMeasureCtx.font = font;
+          var w = Math.ceil(floaterMeasureCtx.measureText(text).width) + 12;
+          var h = Math.ceil(size * 1.55) + 10;
+          var c = makeCanvas(w * 2, h * 2), g = c.getContext('2d');
+          c._logicalW = w; c._logicalH = h;
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.lineWidth = 4; g.lineJoin = 'round';
+          g.strokeStyle = 'rgba(15,23,42,0.72)';
+          g.strokeText(text, w / 2, h / 2);
+          g.fillStyle = color;
+          g.fillText(text, w / 2, h / 2);
+          spriteCache[key] = c;
+          return c;
+        }
+        function heartSprite(full) {
+          var key = full ? 'heartFull' : 'heartEmpty';
+          if (spriteCache[key]) return spriteCache[key];
+          var c = makeCanvas(48, 44), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          g.translate(12, 11);
+          g.fillStyle = full ? '#e63950' : '#3a3f47';
+          g.strokeStyle = 'rgba(15,23,42,0.65)'; g.lineWidth = 1.4;
+          g.beginPath();
+          g.moveTo(0, 8);
+          g.bezierCurveTo(-11, 0, -9, -9, -4, -9);
+          g.bezierCurveTo(-1, -9, 0, -6, 0, -4);
+          g.bezierCurveTo(0, -6, 1, -9, 4, -9);
+          g.bezierCurveTo(9, -9, 11, 0, 0, 8);
+          g.closePath(); g.fill(); g.stroke();
+          if (full) {
+            g.fillStyle = 'rgba(255,255,255,0.55)';
+            g.beginPath(); g.ellipse(-4, -5, 3, 2, -0.5, 0, Math.PI * 2); g.fill();
+          }
+          spriteCache[key] = c;
+          return c;
+        }
+        function shadowSprite() {
+          if (spriteCache.shadow) return spriteCache.shadow;
+          var c = makeCanvas(160, 40), g = c.getContext('2d');
+          var grad = g.createRadialGradient(80, 20, 4, 80, 20, 78);
+          grad.addColorStop(0, 'rgba(20,32,46,0.72)');
+          grad.addColorStop(0.72, 'rgba(20,32,46,0.42)');
+          grad.addColorStop(1, 'rgba(20,32,46,0)');
+          g.fillStyle = grad;
+          g.save(); g.translate(80, 20); g.scale(1, 0.25);
+          g.beginPath(); g.arc(0, 0, 78, 0, Math.PI * 2); g.fill();
+          g.restore();
+          spriteCache.shadow = c;
+          return c;
+        }
+        function previewBackdropSprite() {
+          if (spriteCache.previewBackdrop) return spriteCache.previewBackdrop;
+          var c = makeCanvas(500, 330), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          var sky = g.createLinearGradient(0, 0, 0, 124);
+          sky.addColorStop(0, '#8ecfee'); sky.addColorStop(1, '#e6f5fd');
+          g.fillStyle = sky; g.fillRect(0, 0, 250, 165);
+          g.fillStyle = '#ffd65a';
+          g.beginPath(); g.arc(186, 44, 13, 0, Math.PI * 2); g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.9)';
+          g.beginPath();
+          g.ellipse(74, 46, 20, 8, 0, 0, Math.PI * 2);
+          g.ellipse(88, 41, 15, 7, 0, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = '#f2cf92'; g.fillRect(0, 124, 250, 41);
+          g.fillStyle = '#d9a85e'; g.fillRect(0, 124, 250, 3);
+          spriteCache.previewBackdrop = c;
+          return c;
+        }
+        function heroBackdropSprite() {
+          if (spriteCache.heroBackdrop) return spriteCache.heroBackdrop;
+          var c = makeCanvas(420, 172), g = c.getContext('2d');
+          var savedCtx = ctx, savedGY = GROUND_Y;
+          ctx = g;
+          ctx.setTransform(2, 0, 0, 2, 20, -116);
+          GROUND_Y = 112;
+          ctx.fillStyle = '#f2cf92';
+          ctx.beginPath(); ctx.ellipse(95, 124, 98, 20, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#e6bc76';
+          ctx.beginPath(); ctx.ellipse(95, 120, 98, 17, 0, 0, Math.PI * 2); ctx.fill();
+          drawCactusUnit(150, 46, 24, '#1aa85c', 7);
+          ctx = savedCtx; GROUND_Y = savedGY;
+          spriteCache.heroBackdrop = c;
+          return c;
+        }
+        function weaponPreviewSprite(gun) {
+          var key = 'weaponPreview:' + gun.id;
+          if (spriteCache[key]) return spriteCache[key];
+          var c = makeCanvas(340, 190), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          var grad = g.createLinearGradient(0, 0, 0, 95);
+          grad.addColorStop(0, '#3d5269'); grad.addColorStop(1, '#16222e');
+          g.fillStyle = grad; g.fillRect(0, 0, 170, 95);
+          g.fillStyle = 'rgba(255,210,63,0.16)';
+          g.beginPath(); g.ellipse(85, 50, 72, 30, 0, 0, Math.PI * 2); g.fill();
+          drawGunShape(g, gun, 85, 46, 1.55, -0.06);
+          spriteCache[key] = c;
+          return c;
+        }
+        var textWidthCache = {};
+        function measureCached(text, font) {
+          var key = font + '|' + text;
+          if (textWidthCache[key] !== undefined) return textWidthCache[key];
+          if (Object.keys(textWidthCache).length > 240) textWidthCache = {};
+          ctx.font = font;
+          var w = ctx.measureText(text).width;
+          textWidthCache[key] = w;
+          return w;
+        }
+        var bossHudCache = { key: '', canvas: null, w: 0, h: 104 };
+        function bossHudSprite() {
+          var gunHud = gunById(equippedGun);
+          var dmg = Math.floor(boss.damage);
+          var ammoText = boss.reloadT > 0 ? 'RELOAD…'
+            : '🔫 ' + gunHud.name + ' ' + boss.mag + '/' + boss.reserve;
+          var urgentKey = [bossBestDamage, boss.hearts, boss.phase, ammoText].join('|');
+          var key = dmg + '|' + urgentKey;
+          if (bossHudCache.key === key && bossHudCache.canvas) return bossHudCache;
+          if (bossHudCache.canvas && bossHudCache.urgentKey === urgentKey &&
+              elapsed - (bossHudCache.at || 0) < 0.1) return bossHudCache;
+          var dmgText = 'DMG ' + dmg;
+          var bestText = bossBestDamage > 0 ? 'BEST ' + bossBestDamage + '  ' : '';
+          var font19 = '800 19px ui-monospace, Menlo, Consolas, monospace';
+          var font16 = '800 16px ui-monospace, Menlo, Consolas, monospace';
+          var pillW = measureCached(bestText + dmgText, font19) + 30;
+          var ammoW = measureCached(ammoText, font16);
+          var logicalW = Math.ceil(Math.max(pillW, ammoW + 8, 150)) + 4;
+          var c = bossHudCache.canvas;
+          if (!c || c.width < logicalW * 2 || c.height !== 208) c = makeCanvas(logicalW * 2, 208);
+          var g = c.getContext('2d');
+          g.setTransform(1, 0, 0, 1, 0, 0);
+          g.clearRect(0, 0, c.width, c.height);
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          var pillX = logicalW - 2 - pillW;
+          g.fillStyle = 'rgba(60,12,18,0.62)';
+          g.beginPath();
+          if (g.roundRect) g.roundRect(pillX, 0, pillW, 36, 18); else g.rect(pillX, 0, pillW, 36);
+          g.fill();
+          g.strokeStyle = 'rgba(255,140,66,0.8)'; g.lineWidth = 1.5; g.stroke();
+          g.font = font19; g.textAlign = 'right'; g.textBaseline = 'top';
+          g.fillStyle = '#ffffff';
+          if (bestText) {
+            g.save(); g.globalAlpha = 0.72;
+            g.fillText(bestText, logicalW - 16 - measureCached(dmgText, font19), 8);
+            g.restore();
+          }
+          g.fillText(dmgText, logicalW - 16, 8);
+          for (var hh = 0; hh < 3; hh++) {
+            g.drawImage(heartSprite(hh < boss.hearts), logicalW - 112 + hh * 25, 42, 24, 22);
+          }
+          g.font = font16;
+          g.fillStyle = '#ffffff';
+          g.fillText('⚠️' + boss.phase, logicalW - 4, 44);
+          g.fillStyle = boss.mag === 0 && boss.reserve === 0 ? '#ff5d73' : '#ffffff';
+          g.lineWidth = 4; g.lineJoin = 'round';
+          g.strokeStyle = 'rgba(15,23,42,0.65)';
+          g.strokeText(ammoText, logicalW - 4, 68);
+          g.fillText(ammoText, logicalW - 4, 68);
+          bossHudCache = { key: key, urgentKey: urgentKey, at: elapsed, canvas: c, w: logicalW, h: 104 };
+          return bossHudCache;
+        }
+        function prepareFxSprites() {
+          muzzleFlashSprite('player'); muzzleFlashSprite('heli');
+          tracerSprite(); aimDashSprite(); glintSprite(); shadowSprite();
+          heartSprite(true); heartSprite(false);
+          for (var f = 0; f < 6; f++) explosionSprite(f);
+          previewBackdropSprite(); heroBackdropSprite();
+          ['-6', '-11', '-20'].forEach(function (t) { floaterSprite(t, '#ffd23f', 17); });
+          floaterSprite('+30 AMMO', '#80ed99', 17);
+          floaterSprite('NO AMMO!', '#ff5d73', 18);
+          floaterSprite('CLOSE!', '#4cc9f0', 16);
+          floaterSprite('SMASH +15', '#ff8c42', 19);
+          ['#ffd23f', '#ff8c42', '#f2542d', '#ffffff', '#ff5d73',
+           'rgba(120,128,140,0.65)', 'rgba(255,140,66,0.75)',
+           'rgba(58,64,74,0.72)', 'rgba(226,208,182,0.75)'].forEach(particleSprite);
+          bakeStats.fxSprites = Object.keys(spriteCache).length;
+        }
         function prepareBossSprites() {
           for (var tier = 0; tier < 3; tier++) {
             for (var f = 0; f < 4; f++) {
@@ -7716,6 +8059,8 @@
           }
           bombSprite(); ammoSprite();
           GUNS.forEach(function (gun) { gunSprite(gun.id); });
+          prepareFxSprites();
+          bakeStats.bossSprites = 24 + 2 + GUNS.length;
         }
 
         function prepareCommonSprites() {
@@ -7732,6 +8077,41 @@
             });
           });
           SCENES.forEach(function (sc) { sunSprite(sc); });
+          prepareFxSprites();
+        }
+        function commonSpriteTasks(tasks) {
+          tasks.push(function () { starSprite(); flameGlowSprite(); moonSprite(); });
+          tasks.push(function () { cloudSprite(false); cloudSprite(true); });
+          tasks.push(function () {
+            pteroSprite(true, false); pteroSprite(false, false);
+            pteroSprite(true, true); pteroSprite(false, true);
+          });
+          [40, 56].forEach(function (h) {
+            [19, 26].forEach(function (u) {
+              tasks.push(function () {
+                for (var b = 0; b < 4; b++) {
+                  cactusSprite(h, u, b * 37 + 11, false);
+                  cactusSprite(h, u, b * 37 + 11, true);
+                }
+              });
+            });
+          });
+          SCENES.forEach(function (sc) { tasks.push(function () { sunSprite(sc); }); });
+        }
+        function bossSpriteTasks(tasks) {
+          for (var tier = 0; tier < 3; tier++) {
+            (function (tier) {
+              tasks.push(function () {
+                for (var f = 0; f < 4; f++) {
+                  heliSprite(tier, false, f);
+                  heliSprite(tier, true, f);
+                }
+              });
+            })(tier);
+          }
+          tasks.push(function () { bombSprite(); ammoSprite(); });
+          GUNS.forEach(function (gun) { tasks.push(function () { gunSprite(gun.id); }); });
+          tasks.push(function () { prepareFxSprites(); bakeStats.bossSprites = 24 + 2 + GUNS.length; });
         }
 
         /* ---------- loading screen: bake everything up front ---------- */
@@ -7745,10 +8125,38 @@
             tasks.push(function () { bakeSceneLayer(sc, 'far'); });
             tasks.push(function () { bakeSceneLayer(sc, 'mid'); });
           });
-          tasks.push(prepareCommonSprites);
-          tasks.push(prepareBossSprites);
-          tasks.push(function () { prepareRunner(equippedAnimal, equippedSkin); });
+          commonSpriteTasks(tasks);
+          bossSpriteTasks(tasks);
+          var runnerAnimal = null, runnerSkin = null; // resolved when tasks run (profile may land first)
+          var runnerPoses = runnerPoseSet();
+          for (var rp = 0; rp < runnerPoses.length; rp += 12) {
+            (function (from) {
+              tasks.push(function () {
+                if (!runnerAnimal) { runnerAnimal = equippedAnimal; runnerSkin = equippedSkin; }
+                var end = Math.min(runnerPoses.length, from + 12);
+                for (var pi = from; pi < end; pi++) {
+                  bakeRunnerPose(runnerAnimal, runnerSkin, runnerPoses[pi]);
+                }
+                if (end >= runnerPoses.length) {
+                  runnerPrepared[runnerAnimal + '|' + runnerSkin] = true;
+                }
+              });
+            })(rp);
+          }
+          ANIMALS.forEach(function (animal) {
+            tasks.push(function () {
+              skinsForAnimal(animal.id).forEach(function (skin) {
+                drawPreviewDino(makeCanvas(340, 250), animal.id, skin.id,
+                                170, 125, 104, 52, false, previewBackdrop, 340, 250);
+              });
+            });
+          });
           tasks.push(function () { drawAnimalPreviews(); drawSkinPreviews(); });
+          tasks.push(function () {
+            buildWeapons();
+            GUNS.forEach(function (gun) { weaponPreviewSprite(gun); });
+          });
+          tasks.push(prepareCelebrationConfetti);
           var i = 0, started = Date.now(), finished = false;
           function finish() {
             if (finished) return;
@@ -7796,7 +8204,7 @@
           }
 
           // sky (oversized so screen shake never shows an edge)
-          var skyKey = Math.round(GROUND_Y) + '|' + sc.skyTop.map(Math.round).join(',') + '|' + sc.skyBot.map(Math.round).join(',');
+          var skyKey = Math.round(GROUND_Y) + '|' + sb.idx + '|' + Math.round(sb.blend * 24);
           var sky = skyGradCache[skyKey];
           if (!sky) {
             sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
@@ -7944,14 +8352,11 @@
             ? Math.sin(Math.min(1, dino.squash / dino.squashDur) * Math.PI) * dino.squashAmt
             : 0;
           ctx.save();
-          ctx.globalAlpha = 0.10 + 0.20 * shadowScale + 0.08 * squashSpread;
-          ctx.fillStyle = '#14202e';
-          ctx.beginPath();
-          ctx.ellipse(DINO_X + 27, GROUND_Y + 7,
-                      30 * shadowScale * (1 + 0.38 * squashSpread),
-                      5.5 * shadowScale * (1 + 0.30 * squashSpread),
-                      0, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.globalAlpha = (0.10 + 0.20 * shadowScale + 0.08 * squashSpread) / 0.72;
+          var shadowW = 78 * shadowScale * (1 + 0.38 * squashSpread);
+          var shadowH = shadowW * 0.25;
+          ctx.drawImage(shadowSprite(), DINO_X + 27 - shadowW / 2,
+                        GROUND_Y + 7 - shadowH / 2, shadowW, shadowH);
           ctx.restore();
 
           // shockwave rings racing outward along the ground
@@ -7999,11 +8404,10 @@
           for (var m = 0; m < obstacles.length; m++) {
             var o = obstacles[m];
             ctx.save();
-            ctx.globalAlpha = o.type === 'ptero' ? 0.16 : 0.26;
-            ctx.fillStyle = '#14202e';
-            ctx.beginPath();
-            ctx.ellipse(o.x + o.w / 2, GROUND_Y + 6, o.w * 0.52, 5, 0, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.globalAlpha = (o.type === 'ptero' ? 0.16 : 0.26) / 0.72;
+            var oShadowW = o.w * 1.35;
+            ctx.drawImage(shadowSprite(), o.x + o.w / 2 - oShadowW / 2,
+                          GROUND_Y + 6 - oShadowW * 0.125, oShadowW, oShadowW * 0.25);
             ctx.restore();
             if (o.type === 'cactus') {
               for (var n = 0; n < o.count; n++) {
@@ -8025,25 +8429,20 @@
               var aimY = bombLaneY(boss.lane);
               ctx.save();
               ctx.globalAlpha = 0.30 + 0.30 * Math.abs(Math.sin(elapsed * 11));
-              ctx.strokeStyle = '#e63950';
-              ctx.lineWidth = 2.5;
-              ctx.setLineDash([10, 9]);
-              ctx.lineDashOffset = elapsed * 90;
-              ctx.beginPath();
-              ctx.moveTo(boss.heliX - 76, aimY);
-              ctx.lineTo(DINO_X + 6, aimY);
-              ctx.stroke();
-              ctx.setLineDash([]);
-              var glint = 5 + 3.5 * Math.abs(Math.sin(elapsed * 13));
+              if (!spriteCache.aimPattern) {
+                spriteCache.aimPattern = ctx.createPattern(aimDashSprite(), 'repeat-x');
+              }
+              var aimOff = -((elapsed * 90) % 38);
+              ctx.translate(aimOff, 0);
+              ctx.fillStyle = spriteCache.aimPattern;
+              ctx.fillRect(DINO_X + 6 - aimOff, aimY - 3,
+                           boss.heliX - 76 - (DINO_X + 6), 6);
+              ctx.restore();
+              var glint = 10 + 7 * Math.abs(Math.sin(elapsed * 13));
+              ctx.save();
               ctx.globalAlpha = 0.9;
-              ctx.fillStyle = '#ffd23f';
-              ctx.beginPath();
-              ctx.arc(boss.heliX - 72, boss.heliY + 25, glint, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = '#ffffff';
-              ctx.beginPath();
-              ctx.arc(boss.heliX - 72, boss.heliY + 25, glint * 0.45, 0, Math.PI * 2);
-              ctx.fill();
+              ctx.drawImage(glintSprite(), boss.heliX - 72 - glint / 2,
+                            boss.heliY + 25 - glint / 2, glint, glint);
               ctx.restore();
             }
             var bSpr = bombSprite();
@@ -8060,23 +8459,15 @@
             var rotorFrame = Math.floor(elapsed * 18) % 4;
             var heliSpr = heliSprite(tier, boss.hitFlash > 0, rotorFrame);
             ctx.save();
-            ctx.globalAlpha = 0.18;
-            ctx.fillStyle = '#14202e';
-            ctx.beginPath();
-            ctx.ellipse(boss.heliX, GROUND_Y + 7, 72, 7, 0, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.globalAlpha = 0.25;
+            ctx.drawImage(shadowSprite(), boss.heliX - 86, GROUND_Y - 14, 172, 43);
             ctx.restore();
             ctx.drawImage(heliSpr, boss.heliX - 90, boss.heliY - 52, 180, 105);
             if (boss.heliMuzzle > 0) {
               ctx.save();
               ctx.globalAlpha = Math.min(1, boss.heliMuzzle / 0.09);
-              ctx.fillStyle = '#ffd23f';
-              ctx.beginPath();
-              ctx.moveTo(boss.heliX - 70, boss.heliY + 25);
-              ctx.lineTo(boss.heliX - 98, boss.heliY + 18);
-              ctx.lineTo(boss.heliX - 90, boss.heliY + 25);
-              ctx.lineTo(boss.heliX - 98, boss.heliY + 32);
-              ctx.closePath(); ctx.fill();
+              ctx.drawImage(muzzleFlashSprite('heli'), boss.heliX - 108,
+                            boss.heliY + 9, 56, 32);
               ctx.restore();
             }
           }
@@ -8096,29 +8487,19 @@
             ctx.drawImage(gunSprite(equippedGun), -16, -12, 80, 33);
             if (boss.muzzle > 0) {
               ctx.globalAlpha = Math.min(1, boss.muzzle / 0.055);
-              ctx.fillStyle = '#ffd23f';
-              ctx.beginPath();
-              ctx.moveTo(30, 0); ctx.lineTo(48, -6); ctx.lineTo(43, 0);
-              ctx.lineTo(48, 6); ctx.closePath(); ctx.fill();
-              ctx.fillStyle = '#fff3b0';
-              ctx.beginPath(); ctx.arc(34, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+              ctx.drawImage(muzzleFlashSprite('player'), 22, -16, 56, 32);
             }
             ctx.restore();
-            // tracers
-            ctx.save();
-            ctx.lineCap = 'round';
+            // tracers (pre-baked streak + head, rotated to velocity)
+            var tracerSpr = tracerSprite();
             for (i = 0; i < bullets.length; i++) {
               var bu2 = bullets[i];
-              ctx.strokeStyle = 'rgba(255,210,63,0.95)';
-              ctx.lineWidth = 3;
-              ctx.beginPath();
-              ctx.moveTo(bu2.x - bu2.vx * 0.022, bu2.y - bu2.vy * 0.022);
-              ctx.lineTo(bu2.x, bu2.y);
-              ctx.stroke();
-              ctx.fillStyle = '#ffffff';
-              ctx.beginPath(); ctx.arc(bu2.x, bu2.y, 2.2, 0, Math.PI * 2); ctx.fill();
+              ctx.save();
+              ctx.translate(bu2.x, bu2.y);
+              ctx.rotate(Math.atan2(bu2.vy, bu2.vx));
+              ctx.drawImage(tracerSpr, -45, -6, 48, 12);
+              ctx.restore();
             }
-            ctx.restore();
           }
 
           // golden shield ring while the post-Fever grace lasts, so it is
@@ -8155,38 +8536,47 @@
             ctx.restore();
           }
 
-          // particle bursts / dust / trail
+          // baked explosion frames under the loose particles
+          for (i = 0; i < explosions.length; i++) {
+            var ex2 = explosions[i];
+            var exFrame = Math.min(5, Math.floor(ex2.life / ex2.maxLife * 6));
+            var exSize = 84 * ex2.scale * (0.72 + 0.55 * (ex2.life / ex2.maxLife));
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, 1 - Math.pow(ex2.life / ex2.maxLife, 2));
+            ctx.drawImage(explosionSprite(exFrame), ex2.x - exSize / 2,
+                          ex2.y - exSize / 2, exSize, exSize);
+            ctx.restore();
+          }
+          // particle bursts / dust / trail (baked soft discs)
           for (i = 0; i < effects.length; i++) {
             var ef = effects[i];
             ctx.globalAlpha = Math.max(0, 1 - ef.life / ef.maxLife);
-            ctx.fillStyle = ef.color;
             if (ef.rect) {
+              ctx.fillStyle = ef.color;
               ctx.save();
               ctx.translate(ef.x, ef.y);
               ctx.rotate(ef.rot);
               ctx.fillRect(-ef.r, -ef.r * 0.55, ef.r * 2, ef.r * 1.1);
               ctx.restore();
             } else {
-              ctx.beginPath();
-              ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
-              ctx.fill();
+              var pEntry = particleSprite(ef.color);
+              ctx.globalAlpha *= pEntry.alpha;
+              var pSize = ef.r * 2.2;
+              ctx.drawImage(pEntry.canvas, ef.x - pSize / 2,
+                            ef.y - pSize / 2, pSize, pSize);
             }
           }
           ctx.globalAlpha = 1;
 
-          // floating score text with a dark halo for readability
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
+          // floating score text (pre-baked labels with a dark halo)
           for (i = 0; i < floaters.length; i++) {
             var fl = floaters[i];
+            var flSpr = floaterSprite(fl.text, fl.color, fl.size);
             ctx.save();
             ctx.globalAlpha = Math.max(0, 1 - Math.pow(fl.life / fl.maxLife, 2));
-            ctx.font = '800 ' + fl.size + 'px ui-monospace, Menlo, Consolas, monospace';
-            ctx.lineWidth = 4;
-            ctx.strokeStyle = 'rgba(15,23,42,0.72)';
-            ctx.strokeText(fl.text, fl.x, fl.y);
-            ctx.fillStyle = fl.color;
-            ctx.fillText(fl.text, fl.x, fl.y);
+            ctx.drawImage(flSpr, fl.x - flSpr._logicalW / 2,
+                          fl.y - flSpr._logicalH / 2,
+                          flSpr._logicalW, flSpr._logicalH);
             ctx.restore();
           }
 
@@ -8198,7 +8588,7 @@
           var flashing = elapsed < scoreFlashUntil && Math.floor(elapsed * 6) % 2 === 0;
           var scoreText = pad(Math.floor(score));
           var hiText = hiScore > 0 ? 'HI ' + pad(Math.max(hiScore, Math.floor(score))) : '';
-          var pillW = ctx.measureText((hiText ? hiText + '  ' : '') + scoreText).width + 28;
+          var pillW = measureCached((hiText ? hiText + '  ' : '') + scoreText, ctx.font) + 28;
           ctx.fillStyle = 'rgba(13,24,38,0.48)';
           ctx.beginPath();
           if (ctx.roundRect) ctx.roundRect(W - 14 - pillW, 10, pillW, 34, 17);
@@ -8211,7 +8601,7 @@
           if (hiText) {
             ctx.save();
             ctx.globalAlpha = 0.72;
-            ctx.fillText(hiText, W - 28 - ctx.measureText(scoreText).width - 16, 17);
+            ctx.fillText(hiText, W - 28 - measureCached(scoreText, ctx.font) - 16, 17);
             ctx.restore();
           }
           if (!flashing) ctx.fillText(scoreText, W - 28, 17);
@@ -8242,12 +8632,13 @@
           ctx.lineWidth = 1;
           ctx.stroke();
           if (feverFrac > 0.01) {
-            var fgrad = feverGradCache[Math.round(pillW)];
+            var fgradKey = Math.round(W) + '|' + Math.round(pillW);
+            var fgrad = feverGradCache[fgradKey];
             if (!fgrad) {
               fgrad = ctx.createLinearGradient(W - 14 - pillW, 0, W - 14, 0);
               fgrad.addColorStop(0, '#ffd23f');
               fgrad.addColorStop(1, '#ff5d3f');
-              feverGradCache = {}; feverGradCache[Math.round(pillW)] = fgrad;
+              feverGradCache = {}; feverGradCache[fgradKey] = fgrad;
             }
             ctx.fillStyle = fgrad;
             ctx.beginPath();
@@ -8283,38 +8674,9 @@
 
           } // end HUD (hidden behind menu screens)
           if (state !== 'menu' && gameMode === 'boss' && boss) {
-            var gunHud = gunById(equippedGun);
-            ctx.font = '800 19px ui-monospace, Menlo, Consolas, monospace';
-            ctx.textAlign = 'right';
-            ctx.textBaseline = 'top';
-            var dmgText = 'DMG ' + Math.floor(boss.damage);
-            var bestText = bossBestDamage > 0 ? 'BEST ' + bossBestDamage + '  ' : '';
-            var bPillW = ctx.measureText(bestText + dmgText).width + 30;
-            ctx.fillStyle = 'rgba(60,12,18,0.62)';
-            ctx.beginPath();
-            if (ctx.roundRect) ctx.roundRect(W - 14 - bPillW, 10, bPillW, 36, 18);
-            else ctx.rect(W - 14 - bPillW, 10, bPillW, 36);
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(255,140,66,0.8)'; ctx.lineWidth = 1.5; ctx.stroke();
-            ctx.fillStyle = '#ffffff';
-            if (bestText) {
-              ctx.save(); ctx.globalAlpha = 0.72;
-              ctx.fillText(bestText, W - 28 - ctx.measureText(dmgText).width, 18);
-              ctx.restore();
-            }
-            ctx.fillText(dmgText, W - 28, 18);
-            // hearts + danger + ammo under the pill
-            ctx.font = '800 16px ui-monospace, Menlo, Consolas, monospace';
-            var hearts = '';
-            for (var hh2 = 0; hh2 < 3; hh2++) hearts += hh2 < boss.hearts ? '❤️' : '🖤';
-            ctx.fillText(hearts + '  ⚠️' + boss.phase, W - 16, 54);
-            var ammoText = boss.reloadT > 0 ? 'RELOAD…'
-              : '🔫 ' + gunHud.name + ' ' + boss.mag + '/' + boss.reserve;
-            ctx.fillStyle = boss.mag === 0 && boss.reserve === 0 ? '#ff5d73' : '#ffffff';
-            ctx.lineWidth = 4;
-            ctx.strokeStyle = 'rgba(15,23,42,0.65)';
-            ctx.strokeText(ammoText, W - 16, 78);
-            ctx.fillText(ammoText, W - 16, 78);
+            var hud = bossHudSprite();
+            ctx.drawImage(hud.canvas, 0, 0, hud.w * 2, 208,
+                          W - 12 - hud.w, 10, hud.w, hud.h);
           }
           // big centre banner: new destination, or FEVER
           if (banner && elapsed < banner.until && state === 'running') {
@@ -8328,8 +8690,8 @@
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.font = '800 34px ui-monospace, Menlo, Consolas, monospace';
-            var bw = Math.max(ctx.measureText(banner.title).width,
-                              ctx.measureText(banner.sub).width * 1.7) + 56;
+            var bw = Math.max(measureCached(banner.title, ctx.font),
+                              measureCached(banner.sub, '600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif') * 1.7) + 56;
             ctx.fillStyle = 'rgba(15,23,42,0.46)';
             ctx.beginPath();
             if (ctx.roundRect) ctx.roundRect(-bw / 2, -36, bw, 72, 18);
