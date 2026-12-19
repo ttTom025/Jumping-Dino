@@ -99,8 +99,6 @@
         font-weight: 700;
         letter-spacing: 0.02em;
         pointer-events: none;
-        backdrop-filter: blur(9px) saturate(1.25);
-        -webkit-backdrop-filter: blur(9px) saturate(1.25);
         transition: opacity 0.4s ease, transform 0.4s ease;
       }
       .location svg { width: 14px; height: 14px; flex: none; }
@@ -250,8 +248,6 @@
         padding: 9px 18px;
         border-radius: 24px;
         max-width: 92%;
-        backdrop-filter: blur(10px) saturate(1.25);
-        -webkit-backdrop-filter: blur(10px) saturate(1.25);
         line-height: 1.5;
         animation: promptPulse 2.2s ease-in-out infinite;
       }
@@ -283,8 +279,6 @@
         display: grid;
         place-items: center;
         padding: 0;
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
         transition: transform 0.15s ease, background 0.15s ease;
       }
       .restart-btn[hidden] { display: none; }
@@ -442,8 +436,6 @@
         border-radius: 17px;
         background: var(--panel);
         box-shadow: 0 10px 28px rgba(18, 32, 46, 0.10);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
       }
       .hints {
         font-size: 13px;
@@ -670,7 +662,6 @@
         background: rgba(13, 24, 38, 0.55); color: #fff;
         border: 1px solid rgba(255, 255, 255, 0.35);
         font-size: 13.5px; font-weight: 700;
-        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
       }
       .stat-pill .coin-ic { width: 17px; height: 17px; flex: none; }
       .stat-pill .stat-label { font-weight: 500; opacity: 0.85; }
@@ -869,7 +860,6 @@
         border: 1px solid rgba(255, 210, 63, 0.45);
         font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
         font-size: 13px; font-weight: 800; pointer-events: none;
-        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
       }
       .coin-chip .coin-ic { width: 16px; height: 16px; }
       .coin-chip .coin-pending { color: #fff; opacity: 0.85; font-weight: 650; }
@@ -882,7 +872,6 @@
         background: rgba(13, 24, 38, 0.62); color: #ffe9a8;
         font-size: 15px; font-weight: 800; cursor: pointer;
         box-shadow: 0 12px 28px rgba(10, 20, 32, 0.34);
-        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
         transition: background 0.15s ease, transform 0.1s ease;
       }
       .overlay-wardrobe-btn:hover { background: rgba(154, 98, 0, 0.72); }
@@ -1144,11 +1133,9 @@
         overscroll-behavior: contain;
         padding: 20px 22px 24px;
         border-radius: 28px;
-        background: rgba(255,255,255,0.78);
+        background: rgba(255,255,255,0.93);
         border: 3px solid rgba(255,255,255,0.85);
         box-shadow: 0 24px 54px rgba(10,20,32,0.35), inset 0 2px 0 #fff;
-        backdrop-filter: blur(12px) saturate(1.3);
-        -webkit-backdrop-filter: blur(12px) saturate(1.3);
       }
       #authGate .name-gate-inner { width: min(720px, 100%); }
       .menu-title {
@@ -1268,8 +1255,6 @@
         border: 3px solid rgba(255,255,255,0.85);
         background: rgba(247,250,252,0.92);
         box-shadow: 0 30px 70px rgba(10,20,32,0.45), inset 0 2px 0 #fff;
-        backdrop-filter: blur(14px) saturate(1.25);
-        -webkit-backdrop-filter: blur(14px) saturate(1.25);
         padding: 18px 20px 22px;
         animation: panelPop 0.22s cubic-bezier(0.2,1.4,0.4,1) both;
       }
@@ -1308,8 +1293,6 @@
         border: none;
         background: none;
         box-shadow: none;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
         pointer-events: none;
         display: block;
       }
@@ -1335,8 +1318,6 @@
         color: #fff;
         font-size: 20px;
         box-shadow: 0 10px 22px rgba(10,20,32,0.32);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
       }
       .tool-btn span:not(#soundLabel):not(.fire-state) { display: none; }
       .tool-btn .fire-state { font-size: 10px; }
@@ -1376,8 +1357,6 @@
         font-size: 19px;
         font-weight: 900;
         box-shadow: 0 14px 30px rgba(10,20,32,0.32);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
       }
       .touch-controls #jumpBtn { border-color: rgba(8,70,45,0.5); }
 
@@ -1435,7 +1414,22 @@
         .tool-btn { width: 46px; height: 46px; min-width: 46px; }
         .name-gate-inner { padding: 12px 18px 16px; }
       }
-    </style>
+    
+      /* ----- loading screen (asset baking) ----- */
+      #loadingScreen { z-index: 40; display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(180deg,#79bfe8 0%,#b9e2f4 55%,#fde9c2 100%); }
+      #loadingScreen[hidden] { display: none !important; }
+      .loading-inner { text-align: center; padding: 24px; width: min(420px, 92vw); }
+      .loading-dino { font-size: 64px; line-height: 1; animation: loading-bounce .55s ease-in-out infinite alternate; }
+      @keyframes loading-bounce { from { transform: translateY(0) rotate(-3deg);} to { transform: translateY(-16px) rotate(3deg);} }
+      .loading-title { font-size: clamp(30px,7vw,46px); font-weight: 900; color:#14532d; margin: 10px 0 18px;
+        text-shadow: 0 3px 0 rgba(255,255,255,.75); letter-spacing:.02em; }
+      .loading-bar { height: 18px; border-radius: 999px; background: rgba(13,24,38,.25);
+        border: 2px solid rgba(255,255,255,.85); overflow: hidden; }
+      .loading-fill { height: 100%; width: 0%; border-radius: 999px;
+        background: linear-gradient(90deg,#ffd23f,#ff8c42); transition: width .18s ease; }
+      .loading-label { margin-top: 12px; font-weight: 800; color:#173a2e; font-size: 17px; }
+</style>
   </head>
   <body>
     <main class="game-shell" id="gameShell">
@@ -1470,6 +1464,14 @@
           </div>
         </div>
       </div>
+      <section class="screen" id="loadingScreen" aria-label="Loading">
+        <div class="loading-inner">
+          <div class="loading-dino" aria-hidden="true">🦖</div>
+          <h1 class="loading-title">DINO WORLD RUN</h1>
+          <div class="loading-bar"><div class="loading-fill" id="loadingFill"></div></div>
+          <p class="loading-label" id="loadingLabel">Loading… 0%</p>
+        </div>
+      </section>
       <section class="screen menu name-gate" id="nameGate" aria-label="Write your name first">
         <div class="name-gate-inner">
           <h1 class="menu-title">DINO WORLD RUN</h1>
@@ -2123,6 +2125,7 @@
         function setEquippedAnimal(id) {
           equippedAnimal = id;
           equippedSkin = equippedSkins[id];
+          if (typeof prepareRunnerSoon === 'function') prepareRunnerSoon(id, equippedSkin);
         }
 
         /* ---------- global ranking (Firebase) ----------
@@ -2981,6 +2984,8 @@
           if (!requireName()) return false; // write your name first
           if (!onlineHooks.entered) return false; // then choose Google or guest
           closePanels();
+          prepareRunner(equippedAnimal, equippedSkin); // baked before play, never mid-run
+          try { ensureAudio(); if (audioCtx) ensureNoiseBuffer(); } catch (e) {}
           reset();
           state = 'running';
           nameGate.hidden = true;
@@ -4071,7 +4076,10 @@
         function drawPreviewDino(cv, animalId, skinId, logicalW, logicalH, groundY, dinoX, running, backdrop) {
           var rect = cv.getBoundingClientRect();
           if (rect.width < 10 || rect.height < 10) return;
-          var dpr = Math.min(2.5, window.devicePixelRatio || 1);
+          var bakeKey = animalId + '|' + skinId + '|' + Math.round(rect.width) + 'x' + Math.round(rect.height);
+          if (!running && cv._bakeKey === bakeKey) return; // pre-baked preview, unchanged
+          if (!running) cv._bakeKey = bakeKey;
+          var dpr = Math.min(2, window.devicePixelRatio || 1);
           var pw = Math.round(rect.width * dpr), ph = Math.round(rect.height * dpr);
           if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
           var saved = {
@@ -4616,15 +4624,27 @@
 
         function paintLayer(key, layer, factor, sc, alpha) {
           if (alpha <= 0.01) return;
+          var baked = bakedLayers[key + ':' + layer];
+          if (baked) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            var boff = (distance * factor) % SEG;
+            for (var bx = -boff; bx < W; bx += SEG) {
+              ctx.drawImage(baked, bx, GROUND_Y - (baked._bakeH || BAKE_H) + 10, SEG, baked._bakeH || BAKE_H);
+            }
+            ctx.restore();
+            return;
+          }
           ctx.save();
           ctx.globalAlpha = alpha;
           var off = (distance * factor) % SEG;
-          for (var x = -off - SEG; x < W + SEG; x += SEG) {
+          for (var x = -off; x < W; x += SEG) {
             paintScene(key, layer, x, sc);
           }
           ctx.restore();
         }
 
+        var auroraGradCache = {};
         function drawAurora(alpha) {
           if (alpha <= 0.01) return;
           ctx.save();
@@ -4635,10 +4655,15 @@
           ];
           for (var b = 0; b < bands.length; b++) {
             var band = bands[b];
-            var grad = ctx.createLinearGradient(0, band.y - 26, 0, band.y + 52);
-            grad.addColorStop(0, band.col + '0)');
-            grad.addColorStop(0.45, band.col + (band.a * alpha) + ')');
-            grad.addColorStop(1, band.col + '0)');
+            var gk = b + ':' + Math.round(alpha * 20);
+            var grad = auroraGradCache[gk];
+            if (!grad) {
+              grad = ctx.createLinearGradient(0, band.y - 26, 0, band.y + 52);
+              grad.addColorStop(0, band.col + '0)');
+              grad.addColorStop(0.45, band.col + (band.a * Math.round(alpha * 20) / 20) + ')');
+              grad.addColorStop(1, band.col + '0)');
+              auroraGradCache[gk] = grad;
+            }
             ctx.fillStyle = grad;
             ctx.beginPath();
             var x, y;
@@ -6381,7 +6406,7 @@
           }
         }
 
-        function drawDinoInner(ink, bg) {
+        function drawDinoInnerRaw(ink, bg) {
           if (equippedAnimal !== 'dinosaur') { drawAnimalInner(); return; }
           var bottom = GROUND_Y - dino.y;
           if (dino.ducking && !dino.jumping) {
@@ -6478,14 +6503,342 @@
             ctx.closePath();
             ctx.fill();
           }
-          var glow = ctx.createRadialGradient(mp.x, mp.y, 2, mp.x, mp.y, 46);
-          glow.addColorStop(0, 'rgba(255,220,120,0.85)');
-          glow.addColorStop(1, 'rgba(255,140,42,0)');
-          ctx.fillStyle = glow;
-          ctx.fillRect(mp.x - 48, mp.y - 48, 96, 96);
+          ctx.drawImage(flameGlowSprite(), mp.x - 48, mp.y - 48, 96, 96);
           ctx.restore();
         }
 
+        /* ---------- pre-baked assets (performance) ----------
+           Scenery layers, runner poses and common sprites are rendered
+           once into offscreen canvases during the loading screen (and
+           when the player changes animal/skin), so the frame loop is
+           mostly drawImage blits instead of re-painting paths,
+           gradients and pixel maps every frame. */
+        var BAKE_GY = 262;          // ground line inside a baked scenery tile
+        var BAKE_H = 272;           // tile height (landmarks + shadow room)
+        var BAKE_SCALE = 1.25;       // scenery bake resolution
+        var bakedLayers = {};       // "sceneKey:far|mid" -> canvas (SEG wide)
+        var spriteCache = {};       // misc baked sprites
+        var runnerSprites = {};     // "animal|skin|pose" -> canvas
+        var runnerPrepared = {};    // "animal|skin" -> true
+        var bakingRunner = false;
+        var assetsReady = false;
+        var bakeStats = { sceneLayers: 0, runnerSprites: 0, ready: false };
+        window.__bakeStats = bakeStats;
+
+        function makeCanvas(w, h) {
+          var c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(w));
+          c.height = Math.max(1, Math.round(h));
+          return c;
+        }
+        function bakeSceneLayer(scene, layer) {
+          var key = scene.key + ':' + layer;
+          if (bakedLayers[key]) return bakedLayers[key];
+          var bakeH = layer === 'mid' ? 196 : BAKE_H;
+          var c = makeCanvas(SEG * BAKE_SCALE, bakeH * BAKE_SCALE);
+          c._bakeH = bakeH;
+          var savedCtx = ctx, savedGY = GROUND_Y;
+          ctx = c.getContext('2d');
+          ctx.setTransform(BAKE_SCALE, 0, 0, BAKE_SCALE, 0, -(BAKE_GY - bakeH + 10) * BAKE_SCALE);
+          GROUND_Y = BAKE_GY;
+          /* paint neighbouring tiles too, clipped to this tile, so
+             shapes crossing the edge tile seamlessly */
+          paintScene(scene.key, layer, -SEG, scene);
+          paintScene(scene.key, layer, 0, scene);
+          paintScene(scene.key, layer, SEG, scene);
+          ctx = savedCtx; GROUND_Y = savedGY;
+          bakedLayers[key] = c;
+          bakeStats.sceneLayers++;
+          return c;
+        }
+        function glowSprite(inner, outer) {
+          var key = 'glow:' + inner + '|' + outer;
+          if (spriteCache[key]) return spriteCache[key];
+          var c = makeCanvas(128, 128), g = c.getContext('2d');
+          var grad = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+          grad.addColorStop(0, inner);
+          grad.addColorStop(1, outer);
+          g.fillStyle = grad;
+          g.fillRect(0, 0, 128, 128);
+          spriteCache[key] = c;
+          return c;
+        }
+        function flameGlowSprite() {
+          return glowSprite('rgba(255,220,120,0.85)', 'rgba(255,140,42,0)');
+        }
+        function sunSprite(scene) {
+          var key = 'sun:' + scene.key;
+          if (spriteCache[key]) return spriteCache[key];
+          var c = makeCanvas(320, 320), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          var grad = g.createRadialGradient(80, 80, 4, 80, 80, 74);
+          grad.addColorStop(0, css(scene.sun, 0.55));
+          grad.addColorStop(1, css(scene.sun, 0));
+          g.fillStyle = grad;
+          g.fillRect(0, 0, 160, 160);
+          g.fillStyle = css(scene.sun);
+          g.beginPath(); g.arc(80, 80, 24, 0, Math.PI * 2); g.fill();
+          g.fillStyle = css(tint(scene.sun, 0.35));
+          g.beginPath(); g.arc(80, 80, 19, 0, Math.PI * 2); g.fill();
+          spriteCache[key] = c;
+          return c;
+        }
+        function moonSprite() {
+          if (spriteCache.moon) return spriteCache.moon;
+          var c = makeCanvas(80, 80), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          g.fillStyle = '#f4f7ff';
+          g.beginPath(); g.arc(20, 20, 17, 0, Math.PI * 2); g.fill();
+          g.globalCompositeOperation = 'destination-out';
+          g.beginPath(); g.arc(29, 15, 14, 0, Math.PI * 2); g.fill();
+          spriteCache.moon = c;
+          return c;
+        }
+        function cloudSprite(dark) {
+          var key = dark ? 'cloudDark' : 'cloudLight';
+          if (spriteCache[key]) return spriteCache[key];
+          var c = makeCanvas(168, 100), g = c.getContext('2d');
+          var savedCtx = ctx;
+          ctx = g;
+          ctx.setTransform(2, 0, 0, 2, 0, 0);
+          drawCloud(0, 12, 1, dark ? 'rgb(58,72,108)' : 'rgb(243,248,255)');
+          ctx = savedCtx;
+          spriteCache[key] = c;
+          return c;
+        }
+        function starSprite() {
+          if (spriteCache.star) return spriteCache.star;
+          var c = makeCanvas(128, 128), g = c.getContext('2d');
+          var savedCtx = ctx;
+          ctx = g;
+          ctx.setTransform(2, 0, 0, 2, 0, 0);
+          var grad = g.createRadialGradient(32, 32, 2, 32, 32, 27);
+          grad.addColorStop(0, 'rgba(255,210,63,0.55)');
+          grad.addColorStop(1, 'rgba(255,210,63,0)');
+          g.fillStyle = grad;
+          g.fillRect(0, 0, 64, 64);
+          drawStar(32, 32, 13, 0);
+          g.fillStyle = '#ffd23f'; g.fill();
+          g.strokeStyle = '#9a6200'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.stroke();
+          drawStar(30, 29.5, 5.5, 0);
+          g.fillStyle = 'rgba(255,246,200,0.95)'; g.fill();
+          ctx = savedCtx;
+          spriteCache.star = c;
+          return c;
+        }
+        function cactusSprite(h, unitW, seed, dark) {
+          var bucket = Math.abs(Math.floor(seed)) % 4;
+          var key = 'cactus:' + Math.round(h) + '|' + unitW + '|' + bucket + '|' + (dark ? 1 : 0);
+          if (spriteCache[key]) return spriteCache[key];
+          var c = makeCanvas((unitW + 20) * 2, (h + 16) * 2), g = c.getContext('2d');
+          var savedCtx = ctx, savedGY = GROUND_Y;
+          ctx = g;
+          ctx.setTransform(2, 0, 0, 2, 0, 0);
+          GROUND_Y = h + 12;
+          drawCactusUnit(10, h, unitW, dark ? 'rgb(34,150,88)' : 'rgb(26,168,92)', bucket * 37 + 11);
+          ctx = savedCtx; GROUND_Y = savedGY;
+          spriteCache[key] = c;
+          return c;
+        }
+        function pteroSprite(up, dark) {
+          var key = 'ptero:' + (up ? 'up' : 'down') + '|' + (dark ? 1 : 0);
+          if (spriteCache[key]) return spriteCache[key];
+          var c = makeCanvas(124, 68), g = c.getContext('2d');
+          var savedCtx = ctx;
+          ctx = g;
+          ctx.setTransform(2, 0, 0, 2, 0, 0);
+          var frame = up ? PTERO_UP : PTERO_DOWN;
+          var ink = dark ? 'rgb(150,92,190)' : 'rgb(168,92,196)';
+          var ox = 6, oy = 6;
+          drawMap(frame, ox - 2.2, oy, 2.0, '#3d1454', 'rgba(0,0,0,0)');
+          drawMap(frame, ox + 2.2, oy, 2.0, '#3d1454', 'rgba(0,0,0,0)');
+          drawMap(frame, ox, oy - 2.2, 2.0, '#3d1454', 'rgba(0,0,0,0)');
+          drawMap(frame, ox, oy + 2.2, 2.0, '#3d1454', 'rgba(0,0,0,0)');
+          drawMap(frame, ox, oy, 2.0, ink, 'rgba(0,0,0,0)');
+          poly([[ox + 40, oy + 11], [ox + 50, oy + 14], [ox + 40, oy + 16]], '#ffd23f');
+          g.fillStyle = '#ffffff';
+          g.fillRect(ox + 34, oy + 12, 2.8, 2.8);
+          ctx = savedCtx;
+          spriteCache[key] = c;
+          return c;
+        }
+
+        /* Runner poses: leg frame × scarf/tail phase × duck/jump/brace/
+           fever/eye/fire, baked per animal+skin. Squash, wobble, flip
+           and stretch still apply as transforms around the blit. */
+        var RUNNER_W = 165, RUNNER_H = 100, RUNNER_OX = 70, RUNNER_OY = 95;
+        function currentPose() {
+          return {
+            running: state === 'running' ? 1 : 0,
+            duck: (dino.ducking && !dino.jumping) ? 1 : 0,
+            jump: dino.jumping ? 1 : 0,
+            brace: (!dino.jumping && dino.squash > 0 && dino.squashAmt > 0.82) ? 1 : 0,
+            leg: dino.legFrame,
+            phase: Math.floor(((elapsed * 11) % 6.2832) / 6.2832 * 8) % 8,
+            fever: feverBoost > 0.25 ? 1 : 0,
+            eye: ((dino.squash > 0 && dino.squashAmt > 0.88) ||
+                  (!dino.jumping && (dino.blinkTimer % 3.4) > 3.25)) ? 1 : 0,
+            fire: fireTime > 0 ? 1 : 0,
+            dead: dino.dead ? 1 : 0
+          };
+        }
+        function poseKey(p) {
+          if (p.dead) return 'dead';
+          return [p.running, p.duck, p.jump, p.brace, p.leg, p.phase,
+                  p.fever, p.eye, p.fire].join('-');
+        }
+        function bakeRunnerPose(animalId, skinId, p) {
+          var key = animalId + '|' + skinId + '|' + poseKey(p);
+          if (runnerSprites[key]) return runnerSprites[key];
+          if (Object.keys(runnerSprites).length > 1400) runnerSprites = {};
+          var scale = 1.5;
+          var c = makeCanvas(RUNNER_W * scale, RUNNER_H * scale);
+          var saved = {
+            ctx: ctx, animal: equippedAnimal, skin: equippedSkin, state: state,
+            dinoX: DINO_X, groundY: GROUND_Y, elapsed: elapsed,
+            feverBoost: feverBoost, fireTime: fireTime,
+            y: dino.y, vy: dino.vy, jumping: dino.jumping, ducking: dino.ducking,
+            dead: dino.dead, legFrame: dino.legFrame, blink: dino.blinkTimer,
+            squash: dino.squash, squashAmt: dino.squashAmt
+          };
+          ctx = c.getContext('2d');
+          ctx.setTransform(scale, 0, 0, scale, 0, 0);
+          equippedAnimal = animalId; equippedSkin = skinId;
+          state = p.running ? 'running' : 'menu';
+          DINO_X = RUNNER_OX; GROUND_Y = RUNNER_OY;
+          elapsed = p.phase / 8 * 6.2832 / 11;
+          feverBoost = p.fever ? 0.6 : 0;
+          fireTime = p.fire ? 1 : 0;
+          dino.y = 0; dino.vy = 0;
+          dino.jumping = !!p.jump; dino.ducking = !!p.duck; dino.dead = !!p.dead;
+          dino.legFrame = p.leg;
+          dino.blinkTimer = p.eye ? 3.3 : 0;
+          dino.squash = p.brace ? 0.1 : 0;
+          dino.squashAmt = p.brace ? 0.95 : 0;
+          bakingRunner = true;
+          drawDinoInnerRaw(css(skinById(skinId).body), '#dff3fb');
+          bakingRunner = false;
+          ctx = saved.ctx; equippedAnimal = saved.animal; equippedSkin = saved.skin;
+          state = saved.state; DINO_X = saved.dinoX; GROUND_Y = saved.groundY;
+          elapsed = saved.elapsed; feverBoost = saved.feverBoost; fireTime = saved.fireTime;
+          dino.y = saved.y; dino.vy = saved.vy; dino.jumping = saved.jumping;
+          dino.ducking = saved.ducking; dino.dead = saved.dead;
+          dino.legFrame = saved.legFrame; dino.blinkTimer = saved.blink;
+          dino.squash = saved.squash; dino.squashAmt = saved.squashAmt;
+          runnerSprites[key] = c;
+          bakeStats.runnerSprites++;
+          return c;
+        }
+        function drawDinoInner(ink, bg) {
+          if (bakingRunner) { drawDinoInnerRaw(ink, bg); return; }
+          var spr = bakeRunnerPose(equippedAnimal, equippedSkin, currentPose());
+          ctx.drawImage(spr, DINO_X - RUNNER_OX, GROUND_Y - dino.y - RUNNER_OY,
+                        RUNNER_W, RUNNER_H);
+        }
+        function runnerPoseSet() {
+          var poses = [], leg, phase, fever, eye;
+          for (leg = 0; leg < 2; leg++)
+            for (phase = 0; phase < 8; phase++)
+              for (fever = 0; fever < 2; fever++)
+                for (eye = 0; eye < 2; eye++)
+                  poses.push({ running: 1, duck: 0, jump: 0, brace: 0, leg: leg,
+                               phase: phase, fever: fever, eye: eye, fire: 0, dead: 0 });
+          for (leg = 0; leg < 2; leg++)
+            for (phase = 0; phase < 8; phase += 2)
+              for (fever = 0; fever < 2; fever++)
+                poses.push({ running: 1, duck: 1, jump: 0, brace: 0, leg: leg,
+                             phase: phase, fever: fever, eye: 0, fire: 0, dead: 0 });
+          for (phase = 0; phase < 8; phase++)
+            for (fever = 0; fever < 2; fever++)
+              poses.push({ running: 1, duck: 0, jump: 1, brace: 0, leg: 0,
+                           phase: phase, fever: fever, eye: 0, fire: 0, dead: 0 });
+          for (phase = 0; phase < 8; phase += 2)
+            poses.push({ running: 1, duck: 0, jump: 0, brace: 1, leg: 0,
+                         phase: phase, fever: 0, eye: 1, fire: 0, dead: 0 });
+          for (phase = 0; phase < 8; phase += 2)
+            poses.push({ running: 0, duck: 0, jump: 0, brace: 0, leg: phase % 2,
+                         phase: phase, fever: 0, eye: 0, fire: 0, dead: 0 });
+          for (phase = 0; phase < 8; phase += 2)
+            poses.push({ running: 1, duck: 0, jump: 0, brace: 0, leg: phase % 2,
+                         phase: phase, fever: 0, eye: 0, fire: 1, dead: 0 });
+          poses.push({ running: 0, duck: 0, jump: 0, brace: 0, leg: 0,
+                       phase: 0, fever: 0, eye: 0, fire: 0, dead: 1 });
+          return poses;
+        }
+        function prepareRunner(animalId, skinId) {
+          var key = animalId + '|' + skinId;
+          if (runnerPrepared[key]) return;
+          var poses = runnerPoseSet();
+          for (var i = 0; i < poses.length; i++) bakeRunnerPose(animalId, skinId, poses[i]);
+          runnerPrepared[key] = true;
+        }
+        var prepareSoonTimer = null;
+        function prepareRunnerSoon(animalId, skinId) {
+          if (!assetsReady || runnerPrepared[animalId + '|' + skinId]) return;
+          if (prepareSoonTimer) clearTimeout(prepareSoonTimer);
+          prepareSoonTimer = setTimeout(function () {
+            prepareRunner(animalId, skinId);
+          }, 60);
+        }
+        function prepareCommonSprites() {
+          starSprite(); flameGlowSprite(); moonSprite();
+          cloudSprite(false); cloudSprite(true);
+          pteroSprite(true, false); pteroSprite(false, false);
+          pteroSprite(true, true); pteroSprite(false, true);
+          [40, 56].forEach(function (h) {
+            [19, 26].forEach(function (u) {
+              for (var b = 0; b < 4; b++) {
+                cactusSprite(h, u, b * 37 + 11, false);
+                cactusSprite(h, u, b * 37 + 11, true);
+              }
+            });
+          });
+          SCENES.forEach(function (sc) { sunSprite(sc); });
+        }
+
+        /* ---------- loading screen: bake everything up front ---------- */
+        function runLoading() {
+          var screen = document.getElementById('loadingScreen');
+          var fill = document.getElementById('loadingFill');
+          var label = document.getElementById('loadingLabel');
+          if (!screen) { assetsReady = true; bakeStats.ready = true; return; }
+          var tasks = [];
+          SCENES.forEach(function (sc) {
+            tasks.push(function () { bakeSceneLayer(sc, 'far'); });
+            tasks.push(function () { bakeSceneLayer(sc, 'mid'); });
+          });
+          tasks.push(prepareCommonSprites);
+          tasks.push(function () { prepareRunner(equippedAnimal, equippedSkin); });
+          tasks.push(function () { drawAnimalPreviews(); drawSkinPreviews(); });
+          var i = 0, started = Date.now(), finished = false;
+          function finish() {
+            if (finished) return;
+            finished = true;
+            if (fill) fill.style.width = '100%';
+            if (label) label.textContent = 'Loading… 100%';
+            assetsReady = true;
+            bakeStats.ready = true;
+            setTimeout(function () { screen.hidden = true; }, 120);
+          }
+          setTimeout(finish, 9000); // never hang on the loading page
+          function step() {
+            if (finished) return;
+            var sliceStart = Date.now();
+            while (i < tasks.length && Date.now() - sliceStart < 24) {
+              try { tasks[i](); } catch (e) { /* fall back to live drawing */ }
+              i++;
+            }
+            var pct = Math.round(i / tasks.length * 100);
+            if (fill) fill.style.width = pct + '%';
+            if (label) label.textContent = 'Loading… ' + pct + '%';
+            if (i < tasks.length) { requestAnimationFrame(step); return; }
+            var wait = Math.max(0, 550 - (Date.now() - started));
+            setTimeout(finish, wait);
+          }
+          requestAnimationFrame(step);
+        }
+
+        var skyGradCache = {}; var feverGradCache = {};
         function draw() {
           var sb = sceneBlend();
           var sc = blendedScene(sb);
@@ -6504,11 +6857,17 @@
           }
 
           // sky (oversized so screen shake never shows an edge)
-          var sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-          sky.addColorStop(0, css(sc.skyTop));
-          sky.addColorStop(1, css(sc.skyBot));
+          var skyKey = Math.round(GROUND_Y) + '|' + sc.skyTop.map(Math.round).join(',') + '|' + sc.skyBot.map(Math.round).join(',');
+          var sky = skyGradCache[skyKey];
+          if (!sky) {
+            sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+            sky.addColorStop(0, css(sc.skyTop));
+            sky.addColorStop(1, css(sc.skyBot));
+            if (Object.keys(skyGradCache).length > 60) skyGradCache = {};
+            skyGradCache[skyKey] = sky;
+          }
           ctx.fillStyle = sky;
-          ctx.fillRect(-56, -56, W + 112, H + 112);
+          ctx.fillRect(-56, -56, W + 112, GROUND_Y + 58);
 
           // stars fade in for dusk / night destinations
           if (sc.dark > 0.03) {
@@ -6531,24 +6890,14 @@
           if (sc.dark < 0.92) {
             ctx.save();
             ctx.globalAlpha = 1 - sc.dark;
-            var glow = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 74);
-            glow.addColorStop(0, css(sc.sun, 0.55));
-            glow.addColorStop(1, css(sc.sun, 0));
-            ctx.fillStyle = glow;
-            ctx.fillRect(sunX - 76, sunY - 76, 152, 152);
-            ctx.fillStyle = css(sc.sun);
-            ctx.beginPath(); ctx.arc(sunX, sunY, 24, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = css(tint(sc.sun, 0.35));
-            ctx.beginPath(); ctx.arc(sunX, sunY, 19, 0, Math.PI * 2); ctx.fill();
+            var sunSpr = sunSprite(sb.blend > 0.5 ? sb.next : sb.cur);
+            ctx.drawImage(sunSpr, sunX - 80, sunY - 80, 160, 160);
             ctx.restore();
           }
           if (sc.dark > 0.08) {
             ctx.save();
             ctx.globalAlpha = sc.dark;
-            ctx.fillStyle = '#f4f7ff';
-            ctx.beginPath(); ctx.arc(sunX, sunY, 17, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = css(sc.skyTop);
-            ctx.beginPath(); ctx.arc(sunX + 9, sunY - 5, 14, 0, Math.PI * 2); ctx.fill();
+            ctx.drawImage(moonSprite(), sunX - 20, sunY - 20, 40, 40);
             ctx.restore();
           }
 
@@ -6560,9 +6909,11 @@
           // clouds and birds (opaque cloud colour, tinted toward the sky,
           // so overlapping puffs don't band)
           for (i = 0; i < clouds.length; i++) {
-            drawCloud(clouds[i].x, clouds[i].y, clouds[i].s,
-                      css(mixArr(mixArr([255, 255, 255], sc.skyTop, 0.14),
-                                 [58, 72, 108], sc.dark * 0.75)));
+            var cl = clouds[i];
+            ctx.save();
+            ctx.globalAlpha = 0.92;
+            ctx.drawImage(cloudSprite(sc.dark > 0.35), cl.x, cl.y - 12 * cl.s, 84 * cl.s, 50 * cl.s);
+            ctx.restore();
           }
           if (sc.dark < 0.7) {
             ctx.save();
@@ -6686,27 +7037,18 @@
             ctx.restore();
           }
 
-          // golden star pickups: glow, dark outline, slow spin
+          // golden star pickups: pre-baked glow+star sprite
+          var starSpr = starSprite();
           for (i = 0; i < pickups.length; i++) {
             var pk = pickups[i];
             var py = GROUND_Y - pk.h + Math.sin(elapsed * 3.2 + pk.phase) * 4;
             var pulse = 1 + Math.sin(elapsed * 5 + pk.phase) * 0.12;
-            var glow = ctx.createRadialGradient(pk.x, py, 2, pk.x, py, 26 * pulse);
-            glow.addColorStop(0, 'rgba(255,210,63,0.55)');
-            glow.addColorStop(1, 'rgba(255,210,63,0)');
-            ctx.fillStyle = glow;
-            ctx.fillRect(pk.x - 28, py - 28, 56, 56);
-            drawStar(pk.x, py, 13 * pulse, Math.sin(elapsed * 2.4 + pk.phase) * 0.35);
-            ctx.fillStyle = '#ffd23f';
-            ctx.fill();
-            ctx.strokeStyle = '#9a6200';
-            ctx.lineWidth = 2.2;
-            ctx.lineJoin = 'round';
-            ctx.stroke();
-            ctx.lineJoin = 'miter';
-            drawStar(pk.x - 2, py - 2.5, 5.5 * pulse, Math.sin(elapsed * 2.4 + pk.phase) * 0.35);
-            ctx.fillStyle = 'rgba(255,246,200,0.95)';
-            ctx.fill();
+            ctx.save();
+            ctx.translate(pk.x, py);
+            ctx.rotate(Math.sin(elapsed * 2.4 + pk.phase) * 0.35);
+            var ss = 62 * pulse;
+            ctx.drawImage(starSpr, -ss / 2, -ss / 2, ss, ss);
+            ctx.restore();
           }
 
           // obstacles: saturated ink + outline + ground shadow, so a
@@ -6726,20 +7068,13 @@
             if (o.type === 'cactus') {
               for (var n = 0; n < o.count; n++) {
                 var hh = o.h * (n === 1 ? 0.88 : 1);
-                drawCactusUnit(o.x + n * o.unitW, hh, o.unitW, cactusInk, o.seed + n * 31);
+                var cs = cactusSprite(hh, o.unitW, o.seed + n * 31, sc.dark > 0.35);
+                ctx.drawImage(cs, o.x + n * o.unitW - 10, GROUND_Y - hh - 12, o.unitW + 20, hh + 16);
               }
             } else {
-              var frame = Math.floor(o.flap / 0.16) % 2 === 0 ? PTERO_UP : PTERO_DOWN;
               var oy = GROUND_Y - o.clearance - o.h;
-              drawMap(frame, o.x - 2.2, oy, 2.0, '#3d1454', eyeBg);
-              drawMap(frame, o.x + 2.2, oy, 2.0, '#3d1454', eyeBg);
-              drawMap(frame, o.x, oy - 2.2, 2.0, '#3d1454', eyeBg);
-              drawMap(frame, o.x, oy + 2.2, 2.0, '#3d1454', eyeBg);
-              drawMap(frame, o.x, oy, 2.0, pteroInk, eyeBg);
-              ctx.fillStyle = '#ffd23f'; // beak
-              poly([[o.x + 40, oy + 11], [o.x + 50, oy + 14], [o.x + 40, oy + 16]], '#ffd23f');
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(o.x + 17 * 2.0, oy + 6 * 2.0, 2.8, 2.8);
+              var ps = pteroSprite(Math.floor(o.flap / 0.16) % 2 === 0, sc.dark > 0.35);
+              ctx.drawImage(ps, o.x - 6, oy - 6, 62, 34);
             }
           }
 
@@ -6783,20 +7118,21 @@
           // particle bursts / dust / trail
           for (i = 0; i < effects.length; i++) {
             var ef = effects[i];
-            ctx.save();
             ctx.globalAlpha = Math.max(0, 1 - ef.life / ef.maxLife);
             ctx.fillStyle = ef.color;
             if (ef.rect) {
+              ctx.save();
               ctx.translate(ef.x, ef.y);
               ctx.rotate(ef.rot);
               ctx.fillRect(-ef.r, -ef.r * 0.55, ef.r * 2, ef.r * 1.1);
+              ctx.restore();
             } else {
               ctx.beginPath();
               ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
               ctx.fill();
             }
-            ctx.restore();
           }
+          ctx.globalAlpha = 1;
 
           // floating score text with a dark halo for readability
           ctx.textAlign = 'center';
@@ -6866,9 +7202,13 @@
           ctx.lineWidth = 1;
           ctx.stroke();
           if (feverFrac > 0.01) {
-            var fgrad = ctx.createLinearGradient(W - 14 - pillW, 0, W - 14, 0);
-            fgrad.addColorStop(0, '#ffd23f');
-            fgrad.addColorStop(1, '#ff5d3f');
+            var fgrad = feverGradCache[Math.round(pillW)];
+            if (!fgrad) {
+              fgrad = ctx.createLinearGradient(W - 14 - pillW, 0, W - 14, 0);
+              fgrad.addColorStop(0, '#ffd23f');
+              fgrad.addColorStop(1, '#ff5d3f');
+              feverGradCache = {}; feverGradCache[Math.round(pillW)] = fgrad;
+            }
             ctx.fillStyle = fgrad;
             ctx.beginPath();
             if (ctx.roundRect) ctx.roundRect(W - 12 - pillW, meterY + 2, Math.max(8, (pillW - 4) * feverFrac), 11, 5.5);
@@ -6936,13 +7276,32 @@
 
         /* ---------- main loop ---------- */
         var lastTs = null;
+        var stepAcc = 0, frameCount = 0, frameEma = 16, qualityScale = 1;
+        var STEP = 1 / 60;
         function frame(ts) {
           if (lastTs === null) lastTs = ts;
-          var dt = Math.min(0.05, (ts - lastTs) / 1000);
+          var dt = Math.min(0.1, (ts - lastTs) / 1000);
           lastTs = ts;
-          update(dt);
+          frameCount++;
+          /* adaptive resolution: if a weak phone cannot hold frame
+             rate, shrink the canvas backing store until it can */
+          if (state === 'running' && dt > 0) {
+            frameEma = frameEma * 0.95 + dt * 1000 * 0.05;
+            if (frameCount % 120 === 0 && frameEma > 21 && qualityScale > 0.6) {
+              qualityScale = Math.max(0.6, qualityScale - 0.15);
+              frameEma = 16;
+              resize();
+            }
+          }
+          if (window.__frozen) { update(0); }
+          else {
+            stepAcc += dt;
+            var steps = 0;
+            while (stepAcc >= STEP && steps < 3) { update(STEP); stepAcc -= STEP; steps++; }
+            if (steps === 3) stepAcc = 0; // drop backlog: no spiral, no jump
+          }
           draw();
-          if (state === 'menu') {
+          if (state === 'menu' && assetsReady && frameCount % 2 === 0) {
             if (!nameGate.hidden) drawHeroPreview(gateCanvas);
             else if (!menuScreen.hidden) drawHeroPreview();
           }
@@ -6953,9 +7312,10 @@
         function resize() {
           var rect = canvas.getBoundingClientRect();
           if (rect.width < 10 || rect.height < 10) return;
-          var dpr = Math.min(2.5, window.devicePixelRatio || 1);
-          canvas.width = Math.round(rect.width * dpr);
-          canvas.height = Math.round(rect.height * dpr);
+          var dpr = Math.min(1.5, window.devicePixelRatio || 1) * qualityScale;
+          var cw = Math.round(rect.width * dpr), ch = Math.round(rect.height * dpr);
+          if (canvas.width !== cw) canvas.width = cw;
+          if (canvas.height !== ch) canvas.height = ch;
           var aspect = rect.width / rect.height;
           if (aspect >= 1.15) {
             H = 300;
@@ -6982,6 +7342,7 @@
         resize();
         buildWardrobe();
         requestAnimationFrame(frame);
+        runLoading();
 
         /* ---------- input ---------- */
         var jumpKeys = { Space: 1, ArrowUp: 1, KeyW: 1 };
