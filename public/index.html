@@ -851,6 +851,9 @@
         gap: 14px; flex-wrap: wrap; margin-top: 16px;
         padding-top: 18px; border-top: 1px solid var(--line);
       }
+      .menu-msg { margin: 12px 0 0; min-height: 1.4em; font-size: 17px; font-weight: 900; color: #14532d;
+        text-shadow: 0 2px 0 rgba(255,255,255,0.7); }
+      .menu-msg:empty { display: none; }
       .howto { display: flex; flex-wrap: wrap; gap: 7px; font-size: 12.5px; color: var(--ink-soft); flex: 1 1 380px; }
       .howto > span {
         display: inline-flex; align-items: center; gap: 5px;
@@ -1048,11 +1051,413 @@
         .start-btn { width: 100%; justify-content: center; }
         .menu-foot .start-btn { width: auto; }
       }
+
+      /* ============ REAL WEB GAME SHELL ============
+         One full-viewport game screen. The animated world is always
+         the background; every screen/panel/HUD lives inside it.
+         No page scroll, no website chrome. */
+      html, body { height: 100%; }
+      body {
+        padding: 0 !important;
+        margin: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
+        position: fixed;
+        inset: 0;
+        background: #79bfe8;
+        display: block;
+        min-height: 0;
+      }
+      .game-shell {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
+        overflow: hidden;
+        touch-action: none;
+        overscroll-behavior: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        font-family: "Arial Rounded MT Bold", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+      .game-shell input { -webkit-user-select: text; user-select: text; }
+      .stage {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .stage::after { border-radius: 0; }
+      #game {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: auto;
+        border-radius: 0;
+        display: block;
+      }
+      /* HUD bits only while playing (gameScreen is the HUD layer) */
+      .game-shell:not(:has(#gameScreen:not([hidden]))) .location,
+      .game-shell:not(:has(#gameScreen:not([hidden]))) .coin-chip,
+      .game-shell:not(:has(#gameScreen:not([hidden]))) .fever-banner { display: none !important; }
+      .location {
+        top: calc(10px + env(safe-area-inset-top, 0px));
+        left: calc(10px + env(safe-area-inset-left, 0px));
+      }
+      .coin-chip {
+        left: calc(10px + env(safe-area-inset-left, 0px));
+        bottom: auto;
+        top: calc(52px + env(safe-area-inset-top, 0px));
+      }
+      .fever-banner { top: calc(10px + env(safe-area-inset-top, 0px)); }
+      .overlay { border-radius: 0; z-index: 6; }
+      .overlay:has(.big:not([hidden])) { border-radius: 0; }
+
+      /* ----- screens over the world ----- */
+      .screen {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        background: transparent;
+        overflow: hidden;
+      }
+      .screen[hidden] { display: none !important; }
+      .menu.name-gate {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(14px + env(safe-area-inset-bottom, 0px));
+        background: linear-gradient(180deg, rgba(13,24,38,0.10), rgba(13,24,38,0) 40%, rgba(13,24,38,0.22));
+      }
+      .name-gate-inner {
+        width: min(520px, 100%);
+        max-height: 100%;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 20px 22px 24px;
+        border-radius: 28px;
+        background: rgba(255,255,255,0.78);
+        border: 3px solid rgba(255,255,255,0.85);
+        box-shadow: 0 24px 54px rgba(10,20,32,0.35), inset 0 2px 0 #fff;
+        backdrop-filter: blur(12px) saturate(1.3);
+        -webkit-backdrop-filter: blur(12px) saturate(1.3);
+      }
+      #authGate .name-gate-inner { width: min(720px, 100%); }
+      .menu-title {
+        font-size: clamp(34px, 8vw, 58px);
+        font-weight: 900;
+        letter-spacing: 0.02em;
+        color: #14532d;
+        text-shadow: 0 3px 0 rgba(255,255,255,0.75), 0 8px 22px rgba(10,60,40,0.30);
+      }
+      #gateCanvas { max-width: 210px; }
+
+      /* ----- main menu ----- */
+      #menuScreen { background: linear-gradient(180deg, rgba(13,24,38,0.08), rgba(13,24,38,0) 35%, rgba(13,24,38,0.20)); }
+      .menu-main {
+        position: absolute;
+        inset: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(12px + env(safe-area-inset-bottom, 0px));
+      }
+      .menu-hero {
+        width: min(920px, 100%);
+        max-height: 100%;
+        background: transparent;
+        overflow: visible;
+        padding: 8px 10px;
+        grid-template-columns: 1.05fr 0.95fr;
+      }
+      .menu-hero::before { display: none; }
+      .menu-hero-text { text-align: center; }
+      .menu-stats { justify-content: center; }
+      .player-row, .account-row { justify-content: center; }
+      .account-row {
+        display: inline-flex;
+        padding: 7px 10px;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.72);
+        border: 2px solid rgba(255,255,255,0.8);
+        box-shadow: 0 8px 20px rgba(10,20,32,0.18);
+        margin-bottom: 14px;
+        max-width: 100%;
+      }
+      .guest-mode-note { border-radius: 999px; }
+      .play-btn {
+        min-height: 76px;
+        min-width: min(320px, 84vw);
+        justify-content: center;
+        font-size: 32px;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        border: 3px solid rgba(8,70,45,0.55);
+        border-bottom-width: 7px;
+        border-radius: 999px;
+        box-shadow: 0 18px 36px rgba(20,110,72,0.45), inset 0 2px 0 rgba(255,255,255,0.5);
+        animation: playPulse 1.6s ease-in-out infinite;
+      }
+      .play-btn svg { width: 26px; height: 26px; }
+      @keyframes playPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+      @media (prefers-reduced-motion: reduce) { .play-btn { animation: none; } }
+      .menu-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 16px;
+      }
+      .menu-action-btn {
+        min-height: 56px;
+        padding: 0 24px;
+        border-radius: 999px;
+        border: 3px solid rgba(255,255,255,0.9);
+        border-bottom-width: 6px;
+        background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,243,176,0.95));
+        color: #21303d;
+        font: inherit;
+        font-size: 19px;
+        font-weight: 900;
+        cursor: pointer;
+        box-shadow: 0 12px 26px rgba(10,20,32,0.28);
+        transition: transform 0.1s ease, filter 0.12s ease;
+      }
+      .menu-action-btn:hover { filter: brightness(1.05); }
+      .menu-action-btn:active { transform: translateY(3px); border-bottom-width: 3px; }
+      .menu-action-btn.icon-btn { padding: 0; width: 56px; font-size: 24px; }
+      .menu-action-btn:focus-visible, .panel-close:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+      #heroCanvas { max-width: 380px; filter: drop-shadow(0 16px 22px rgba(10,40,60,0.30)); }
+      .howto {
+        grid-column: 1 / -1;
+        justify-content: center;
+        margin-top: 10px;
+      }
+      .howto > span {
+        background: rgba(13,24,38,0.55);
+        border-color: rgba(255,255,255,0.35);
+        color: #fff;
+        font-weight: 750;
+      }
+      .howto kbd { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.4); color: #fff; }
+
+      /* ----- shop / ranking panels ----- */
+      .game-panel {
+        position: absolute;
+        z-index: 20;
+        inset: calc(10px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px))
+               calc(10px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px));
+        margin: auto;
+        max-width: 860px;
+        max-height: 100%;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+        border-radius: 28px;
+        border: 3px solid rgba(255,255,255,0.85);
+        background: rgba(247,250,252,0.92);
+        box-shadow: 0 30px 70px rgba(10,20,32,0.45), inset 0 2px 0 #fff;
+        backdrop-filter: blur(14px) saturate(1.25);
+        -webkit-backdrop-filter: blur(14px) saturate(1.25);
+        padding: 18px 20px 22px;
+        animation: panelPop 0.22s cubic-bezier(0.2,1.4,0.4,1) both;
+      }
+      .game-panel[hidden] { display: none !important; }
+      @keyframes panelPop { 0% { transform: scale(0.92) translateY(14px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .game-panel { animation: none; } }
+      .ranking.game-panel { margin-top: auto; border-top: 3px solid rgba(255,255,255,0.85); }
+      .panel-close {
+        flex: none;
+        width: 48px; height: 48px;
+        border-radius: 50%;
+        border: 3px solid rgba(46,58,68,0.25);
+        border-bottom-width: 5px;
+        background: #fff;
+        color: #21303d;
+        font-size: 20px;
+        font-weight: 900;
+        cursor: pointer;
+        box-shadow: 0 8px 18px rgba(10,20,32,0.20);
+      }
+      .panel-close:active { transform: translateY(2px); }
+      .wardrobe-head, .ranking-head { align-items: center; }
+      .wardrobe-head h2, .ranking-head h3 { font-size: 26px; font-weight: 900; }
+      .skin-card { border-radius: 20px; border-width: 2.5px; background: rgba(255,255,255,0.92); }
+      .skin-btn { border-bottom-width: 5px !important; min-height: 52px; }
+
+      /* ----- HUD layer ----- */
+      .hud-layer { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+      .hud-layer[hidden] { display: none !important; }
+      .hud-layer button { pointer-events: auto; }
+      .bar {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        padding: 0;
+        border: none;
+        background: none;
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        pointer-events: none;
+        display: block;
+      }
+      .tools {
+        position: absolute;
+        right: calc(10px + env(safe-area-inset-right, 0px));
+        top: 50%;
+        transform: translateY(-50%);
+        flex-direction: column;
+        gap: 10px;
+        pointer-events: none;
+      }
+      .tool-btn {
+        pointer-events: auto;
+        width: 54px; height: 54px;
+        min-width: 54px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 50%;
+        border: 2.5px solid rgba(255,255,255,0.65);
+        border-bottom-width: 5px;
+        background: rgba(13,24,38,0.60);
+        color: #fff;
+        font-size: 20px;
+        box-shadow: 0 10px 22px rgba(10,20,32,0.32);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+      .tool-btn span:not(#soundLabel):not(.fire-state) { display: none; }
+      .tool-btn .fire-state { font-size: 10px; }
+      .tool-btn:hover { background: rgba(13,24,38,0.78); }
+      .hints {
+        position: absolute;
+        left: 50%;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        transform: translateX(-50%);
+        flex: none;
+        justify-content: center;
+        width: max-content;
+        max-width: 96vw;
+      }
+      .hints > span {
+        background: rgba(13,24,38,0.52);
+        border-color: rgba(255,255,255,0.32);
+        color: #fff;
+      }
+      .hints kbd { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.4); color: #fff; }
+      .touch-controls {
+        position: absolute;
+        left: calc(12px + env(safe-area-inset-left, 0px));
+        right: calc(12px + env(safe-area-inset-right, 0px));
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        margin: 0;
+        gap: 12px;
+        pointer-events: none;
+      }
+      .touch-controls button {
+        pointer-events: auto;
+        height: 76px;
+        border-radius: 24px;
+        border: 3px solid rgba(255,255,255,0.75);
+        border-bottom-width: 7px;
+        background: rgba(255,255,255,0.82);
+        font-size: 19px;
+        font-weight: 900;
+        box-shadow: 0 14px 30px rgba(10,20,32,0.32);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+      .touch-controls #jumpBtn { border-color: rgba(8,70,45,0.5); }
+
+      /* celebration + sync inside the shell */
+      .celebration { position: absolute; inset: 0; z-index: 40; }
+      #syncStatus {
+        position: absolute;
+        left: calc(12px + env(safe-area-inset-left, 0px));
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        z-index: 45;
+      }
+
+      /* ----- responsive ----- */
+      @media (max-width: 760px) {
+        .menu-hero { grid-template-columns: 1fr; padding: 4px 2px; }
+        .menu-hero-stage { order: -1; }
+        #heroCanvas { max-width: 240px; }
+        .menu-title { font-size: clamp(32px, 10vw, 46px); }
+        .play-btn { min-height: 70px; font-size: 29px; }
+        .menu-action-btn { min-height: 52px; font-size: 17px; padding: 0 18px; }
+        .menu-action-btn.icon-btn { width: 52px; padding: 0; }
+        .howto { display: none; }
+        .skin-grid { grid-template-columns: 1fr; }
+        .animal-grid { grid-template-columns: repeat(3, 1fr); }
+        .game-panel { padding: 14px 14px 18px; border-radius: 22px; }
+        .choice-grid { grid-template-columns: 1fr; }
+        .hints { display: none; }
+      }
+      @media (pointer: coarse) {
+        .touch-controls { display: flex; }
+        .hints { display: none; }
+        #fireToolBtn { display: none; }
+      }
+      @media (max-height: 500px) and (orientation: landscape) {
+        .menu-hero { grid-template-columns: 1.15fr 0.85fr; }
+        .menu-hero-stage { order: 0; }
+        #heroCanvas { max-width: 240px; }
+        #gateCanvas { max-width: 130px; }
+        .menu-title { font-size: 34px; }
+        .play-btn { min-height: 58px; font-size: 24px; min-width: 240px; }
+        .menu-action-btn { min-height: 46px; font-size: 16px; }
+        .menu-action-btn.icon-btn { width: 46px; }
+        .howto { display: none; }
+        .touch-controls button { height: 60px; }
+        .tool-btn { width: 46px; height: 46px; min-width: 46px; }
+        .name-gate-inner { padding: 12px 18px 16px; }
+      }
     </style>
   </head>
   <body>
-    <main>
-      <section class="menu name-gate" id="nameGate" aria-label="Write your name first">
+    <main class="game-shell" id="gameShell">
+      <div class="stage" id="stage">
+        <canvas id="game" tabindex="0" role="application"
+          aria-label="Jumping Dino game"></canvas>
+        <div class="location" id="location" aria-live="polite">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+          <span id="locationName">Sahara Desert</span>
+          <span class="place" id="locationPlace">Morocco</span>
+        </div>
+        <div class="fever-banner" id="feverBanner" role="status" aria-live="polite">
+          <div class="fever-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffe9a8" d="M12 1.8c.6 4.8-5.4 7.4-5.4 12.2a5.4 5.4 0 0 0 10.8 0C17.4 9.2 11.4 6.6 12 1.8z"/><path fill="#fff7e0" d="M12 9.6c.3 2.6-2.7 3.9-2.7 6.2a2.7 2.7 0 0 0 5.4 0c0-2.3-3-3.6-2.7-6.2z"/></svg><span id="feverTitle">FEVER</span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffe9a8" d="M12 1.8c.6 4.8-5.4 7.4-5.4 12.2a5.4 5.4 0 0 0 10.8 0C17.4 9.2 11.4 6.6 12 1.8z"/><path fill="#fff7e0" d="M12 9.6c.3 2.6-2.7 3.9-2.7 6.2a2.7 2.7 0 0 0 5.4 0c0-2.3-3-3.6-2.7-6.2z"/></svg></div>
+          <div class="fever-sub" id="feverSub">Smash!</div>
+          <div class="fever-track"><div class="fever-fill" id="feverFill"></div></div>
+        </div>
+        <div class="coin-chip" id="coinChip" aria-label="Coin wallet">
+          <svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#9a6200" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#9a6200" stroke-width="1.6"/></svg>
+          <span id="coinChipWallet">0</span><span class="coin-pending" id="coinChipPending"></span>
+        </div>
+        <div class="overlay" id="overlay" hidden>
+          <p class="big" id="overlayTitle" hidden>GAME OVER</p>
+          <p class="sub" id="overlaySub"></p>
+          <div class="overlay-actions">
+            <button class="restart-btn" id="restartBtn" hidden aria-label="Restart game" title="Restart">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            </button>
+            <button class="overlay-wardrobe-btn" id="overlayWardrobeBtn" type="button" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4 3 7.5 5.5 12 8 10.5V20h8v-9.5l2.5 1.5L21 7.5 15.5 4a3.5 3.5 0 0 1-7 0z"/></svg>
+              Shop
+            </button>
+          </div>
+        </div>
+      </div>
+      <section class="screen menu name-gate" id="nameGate" aria-label="Write your name first">
         <div class="name-gate-inner">
           <h1 class="menu-title">DINO WORLD RUN</h1>
           <canvas id="gateCanvas" role="img" aria-label="Your dinosaur runner waiting for you"></canvas>
@@ -1072,7 +1477,7 @@
       </section>
 
 
-      <section class="menu name-gate" id="authGate" aria-label="Choose Google or guest" hidden>
+      <section class="screen menu name-gate" id="authGate" aria-label="Choose Google or guest" hidden>
         <div class="name-gate-inner">
           <h1 class="menu-title">DINO WORLD RUN</h1>
           <p class="name-gate-lead">Hi, <span id="authName">runner</span> 👋</p>
@@ -1106,7 +1511,8 @@
         </div>
       </section>
 
-      <section class="menu" id="menuScreen" aria-label="Start page, animal choice and wardrobe" hidden>
+      <section class="screen menu" id="menuScreen" aria-label="Start page, animal choice and wardrobe" hidden>
+        <div class="menu-main" id="menuMain">
         <div class="menu-hero">
           <div class="menu-hero-text">
             <h1 class="menu-title">DINO WORLD RUN</h1>
@@ -1129,19 +1535,34 @@
               <button class="account-btn" id="signOutBtn" type="button">Sign out</button>
               <span class="guest-mode-note" id="guestModeNote" hidden>⚠️ Guest: progress lost on exit</span>
             </div>
-            <button class="start-btn" type="button">
+            <button class="start-btn play-btn" type="button">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
-              Start
+              PLAY
             </button>
+            <div class="menu-actions">
+              <button class="menu-action-btn" id="shopOpenBtn" type="button">🛍️ Shop</button>
+              <button class="menu-action-btn" id="rankingOpenBtn" type="button">🏆 Ranking</button>
+              <button class="menu-action-btn icon-btn" id="menuSoundBtn" type="button" aria-label="Toggle sound">🔊</button>
+              <button class="menu-action-btn icon-btn" id="menuFullscreenBtn" type="button" aria-label="Fullscreen">⛶</button>
+            </div>
+            <p class="menu-msg" id="menuMsg" aria-live="polite"></p>
           </div>
           <div class="menu-hero-stage">
             <canvas id="heroCanvas" role="img" aria-label="Your runner wearing its current outfit"></canvas>
             <span class="wearing-pill"><span id="wearingName">Dinosaur &middot; Classic Runner</span></span>
           </div>
+          <div class="howto">
+              <span>Tap/<kbd>Space</kbd> ⬆ ×2 flip</span>
+              <span><kbd>&darr;</kbd> duck/slam</span>
+              <span><kbd>F</kbd> 🔥</span>
+              <span>★ Fever</span>
+            </div>
         </div>
-        <div class="wardrobe">
+        </div>
+        <div class="wardrobe game-panel" id="shopPanel" hidden>
           <div class="wardrobe-head">
             <h2>🛍️ Shop</h2>
+            <button class="panel-close" id="shopCloseBtn" type="button" aria-label="Close shop">✕</button>
             <span class="wardrobe-wallet"><svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fff3b0" stroke="#9a6200" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#9a6200" stroke-width="1.6"/></svg><span id="wardrobeCoins">0</span></span>
           </div>
           <p class="wardrobe-hint">5 pts = 🪙 1</p>
@@ -1150,60 +1571,18 @@
           <h3 class="wardrobe-subhead"><span id="skinHeading">Dinosaur skins</span> <span class="subhead-note" id="skinNote"></span></h3>
           <div class="skin-grid" id="skinGrid"></div>
           <p class="wardrobe-msg" id="wardrobeMsg" aria-live="polite"></p>
-          <section class="ranking" aria-label="Global ranking">
+        </div>
+        <section class="ranking game-panel" id="rankingPanel" aria-label="Global ranking" hidden>
             <div class="ranking-head">
               <h3>🏆 Ranking</h3>
+              <button class="panel-close" id="rankingCloseBtn" type="button" aria-label="Close ranking">✕</button>
             </div>
             <p class="rank-summary" id="rankSummary" aria-live="polite"></p>
             <ol class="rank-list" id="rankList"></ol>
           </section>
-          <div class="menu-foot">
-            <div class="howto">
-              <span>Tap/<kbd>Space</kbd> ⬆ ×2 flip</span>
-              <span><kbd>&darr;</kbd> duck/slam</span>
-              <span><kbd>F</kbd> 🔥</span>
-              <span>★ Fever</span>
-            </div>
-            <button class="start-btn" type="button">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
-              Start
-            </button>
-          </div>
-        </div>
       </section>
 
-      <div id="gameScreen" hidden>
-      <div class="stage">
-        <canvas id="game" tabindex="0" role="application"
-          aria-label="Jumping Dino game"></canvas>
-        <div class="location" id="location" aria-live="polite">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
-          <span id="locationName">Sahara Desert</span>
-          <span class="place" id="locationPlace">Morocco</span>
-        </div>
-        <div class="fever-banner" id="feverBanner" role="status" aria-live="polite">
-          <div class="fever-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffe9a8" d="M12 1.8c.6 4.8-5.4 7.4-5.4 12.2a5.4 5.4 0 0 0 10.8 0C17.4 9.2 11.4 6.6 12 1.8z"/><path fill="#fff7e0" d="M12 9.6c.3 2.6-2.7 3.9-2.7 6.2a2.7 2.7 0 0 0 5.4 0c0-2.3-3-3.6-2.7-6.2z"/></svg><span id="feverTitle">FEVER</span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffe9a8" d="M12 1.8c.6 4.8-5.4 7.4-5.4 12.2a5.4 5.4 0 0 0 10.8 0C17.4 9.2 11.4 6.6 12 1.8z"/><path fill="#fff7e0" d="M12 9.6c.3 2.6-2.7 3.9-2.7 6.2a2.7 2.7 0 0 0 5.4 0c0-2.3-3-3.6-2.7-6.2z"/></svg></div>
-          <div class="fever-sub" id="feverSub">Smash!</div>
-          <div class="fever-track"><div class="fever-fill" id="feverFill"></div></div>
-        </div>
-        <div class="coin-chip" id="coinChip" aria-label="Coin wallet">
-          <svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#9a6200" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#9a6200" stroke-width="1.6"/></svg>
-          <span id="coinChipWallet">0</span><span class="coin-pending" id="coinChipPending"></span>
-        </div>
-        <div class="overlay" id="overlay" hidden>
-          <p class="big" id="overlayTitle" hidden>GAME OVER</p>
-          <p class="sub" id="overlaySub"></p>
-          <div class="overlay-actions">
-            <button class="restart-btn" id="restartBtn" hidden aria-label="Restart game" title="Restart">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-            </button>
-            <button class="overlay-wardrobe-btn" id="overlayWardrobeBtn" type="button" hidden>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4 3 7.5 5.5 12 8 10.5V20h8v-9.5l2.5 1.5L21 7.5 15.5 4a3.5 3.5 0 0 1-7 0z"/></svg>
-              Shop
-            </button>
-          </div>
-        </div>
-      </div>
+      <div id="gameScreen" class="hud-layer" hidden>
 
       <div class="touch-controls">
         <button id="duckBtn" type="button" aria-label="Duck (hold)">&#8595;&nbsp; Duck</button>
@@ -1238,6 +1617,7 @@
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
             <span id="pauseLabel">Pause</span>
           </button>
+          <button class="tool-btn" id="fullscreenBtn" type="button" aria-label="Fullscreen"><span>⛶</span></button>
           <button class="tool-btn" id="soundBtn" type="button" aria-label="Toggle sound" aria-pressed="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path class="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="sound-waves" d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
             <span id="soundLabel">🔊</span>
@@ -1306,6 +1686,20 @@
         var celebMetaEl = document.getElementById('celebMeta');
         var celebNoteEl = document.getElementById('celebNote');
         var menuBtn = document.getElementById('menuBtn');
+        var shopPanel = document.getElementById('shopPanel');
+        var rankingPanel = document.getElementById('rankingPanel');
+        var menuMain = document.getElementById('menuMain');
+        /* Shop / Ranking are in-game panels over the menu screen. */
+        function openPanel(which) {
+          shopPanel.hidden = which !== 'shop';
+          rankingPanel.hidden = which !== 'ranking';
+          if (which === 'shop') { drawSkinPreviews(); drawAnimalPreviews(); }
+          if (which === 'ranking') renderLeaderboard();
+          var closeBtn = document.getElementById(which === 'shop' ? 'shopCloseBtn' : 'rankingCloseBtn');
+          if (closeBtn) { try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); } }
+        }
+        function closePanels() { shopPanel.hidden = true; rankingPanel.hidden = true; }
+        function panelOpen() { return !shopPanel.hidden || !rankingPanel.hidden; }
         var coinChipWallet = document.getElementById('coinChipWallet');
         var coinChipPending = document.getElementById('coinChipPending');
         var playerNameInput = document.getElementById('playerName');
@@ -1701,6 +2095,7 @@
           window.scrollTo(0, 0);
         }
         function showStartPage() {
+          closePanels();
           nameGate.hidden = true;
           var ag3 = document.getElementById('authGate');
           if (ag3) ag3.hidden = true;
@@ -2192,11 +2587,11 @@
         function seedScenery() {
           clouds = [];
           for (var i = 0; i < 5; i++) {
-            clouds.push({ x: Math.random() * 1000, y: 28 + Math.random() * 70, s: 0.7 + Math.random() * 0.7 });
+            clouds.push({ x: Math.random() * 1000, y: 28 + Math.random() * Math.max(70, H * 0.45), s: 0.7 + Math.random() * 0.7 });
           }
           stars = [];
           for (var j = 0; j < 60; j++) {
-            stars.push({ x: Math.random() * 1200, y: Math.random() * 170, r: Math.random() < 0.25 ? 2 : 1.2 });
+            stars.push({ x: Math.random() * 1200, y: Math.random() * Math.max(170, H * 0.6), r: Math.random() < 0.25 ? 2 : 1.2 });
           }
           pebbles = [];
           for (var k = 0; k < 90; k++) {
@@ -2205,7 +2600,7 @@
           particles = [];
           for (var p = 0; p < 46; p++) {
             particles.push({
-              x: Math.random() * 1100, y: Math.random() * 240,
+              x: Math.random() * 1100, y: Math.random() * Math.max(240, H * 0.8),
               r: 1.6 + Math.random() * 2.6, sway: Math.random() * Math.PI * 2,
               fall: 8 + Math.random() * 22
             });
@@ -2464,6 +2859,7 @@
         function startGame() {
           if (!requireName()) return false; // write your name first
           if (!onlineHooks.entered) return false; // then choose Google or guest
+          closePanels();
           reset();
           state = 'running';
           nameGate.hidden = true;
@@ -2478,6 +2874,7 @@
           return true;
         }
         function showMenu(message) {
+          closePanels();
           state = 'menu';
           nameGate.hidden = true;
           var ag4 = document.getElementById('authGate');
@@ -2487,7 +2884,7 @@
           overlay.hidden = true;
           hideCelebration();
           pauseLabel.textContent = 'Pause';
-          if (message !== undefined) wardrobeMsg.textContent = message;
+          if (message !== undefined) { wardrobeMsg.textContent = message; var mm = document.getElementById('menuMsg'); if (mm) mm.textContent = message; }
           updateWalletUI();
           drawSkinPreviews();
           drawAnimalPreviews();
@@ -2910,19 +3307,27 @@
         function update(dt) {
           elapsed += dt;
           var worldSpeed = state === 'running' ? speed : 0;
+          if (state === 'menu') {
+            /* attract mode: the world keeps travelling behind the
+               menu screens, runner running in place */
+            distance += dt * 170;
+            groundOffset = (groundOffset + dt * 170) % 1400;
+            dino.legFrame = Math.floor(elapsed * 7) % 2;
+            if (dino.dead) { dino.dead = false; dino.y = 0; dino.vy = 0; }
+          }
 
           // clouds, birds and drifting petals/snow move even on the start screen
           var i, c;
           for (i = 0; i < clouds.length; i++) {
             c = clouds[i];
             c.x -= (worldSpeed * 0.12 + 9) * dt;
-            if (c.x < -90) { c.x = W + 40 + Math.random() * 160; c.y = 26 + Math.random() * 72; }
+            if (c.x < -90) { c.x = W + 40 + Math.random() * 160; c.y = 26 + Math.random() * Math.max(72, H * 0.45); }
           }
           for (i = 0; i < birds.length; i++) {
             var bd = birds[i];
             bd.x -= (worldSpeed * 0.22 + 26) * dt;
             bd.flap += dt * 7;
-            if (bd.x < -30) { bd.x = W + 30 + Math.random() * 220; bd.y = 30 + Math.random() * 85; }
+            if (bd.x < -30) { bd.x = W + 30 + Math.random() * 220; bd.y = 30 + Math.random() * Math.max(85, H * 0.4); }
           }
           for (i = 0; i < particles.length; i++) {
             var pt = particles[i];
@@ -5469,7 +5874,7 @@
 
           // sun travelling across the sky, becoming the moon at night
           var sunX = W + 70 - ((distance * 0.05 + elapsed * 3 + W * 0.32) % (W + 140));
-          var sunY = 96 - Math.sin(Math.max(0, Math.min(1, sunX / W)) * Math.PI) * 52;
+          var sunY = Math.min(150, H * 0.34) - Math.sin(Math.max(0, Math.min(1, sunX / W)) * Math.PI) * 52;
           if (sc.dark < 0.92) {
             ctx.save();
             ctx.globalAlpha = 1 - sc.dark;
@@ -5756,6 +6161,7 @@
             ctx.restore();
           }
 
+          if (state !== 'menu') {
           // score pill + progress to the next destination
           ctx.font = '700 19px ui-monospace, Menlo, Consolas, monospace';
           ctx.textAlign = 'right';
@@ -5842,6 +6248,7 @@
             ctx.restore();
           }
 
+          } // end HUD (hidden behind menu screens)
           // big centre banner: new destination, or FEVER
           if (banner && elapsed < banner.until && state === 'running') {
             var bt = elapsed - banner.start;
@@ -5881,22 +6288,36 @@
           var dt = Math.min(0.05, (ts - lastTs) / 1000);
           lastTs = ts;
           update(dt);
+          draw();
           if (state === 'menu') {
             if (!nameGate.hidden) drawHeroPreview(gateCanvas);
-            else drawHeroPreview();
+            else if (!menuScreen.hidden) drawHeroPreview();
           }
-          else draw();
           requestAnimationFrame(frame);
         }
 
         /* ---------- sizing ---------- */
         function resize() {
           var rect = canvas.getBoundingClientRect();
-          if (rect.width < 10 || rect.height < 10) return; // game screen hidden behind the menu
+          if (rect.width < 10 || rect.height < 10) return;
           var dpr = Math.min(2.5, window.devicePixelRatio || 1);
           canvas.width = Math.round(rect.width * dpr);
           canvas.height = Math.round(rect.height * dpr);
-          W = Math.max(400, Math.min(920, H * (rect.width / rect.height)));
+          var aspect = rect.width / rect.height;
+          if (aspect >= 1.15) {
+            H = 300;
+            W = Math.max(420, Math.min(960, H * aspect));
+            DINO_X = 56;
+          } else {
+            /* portrait phone: narrower, taller world so the game
+               fills the whole screen instead of a letterbox band */
+            W = 460;
+            H = Math.min(1150, W / aspect);
+            DINO_X = 42;
+          }
+          /* leave room under the ground line for the touch buttons
+             overlaid at the bottom of the screen */
+          GROUND_Y = H - (coarsePointer ? (aspect < 1.15 ? 175 : 95) : 52);
           var scale = canvas.width / W;
           ctx.setTransform(scale, 0, 0, scale, 0, (canvas.height - H * scale) / 2);
         }
@@ -5940,6 +6361,10 @@
             return;
           }
           if (state === 'menu') {
+            if (panelOpen()) {
+              if (e.code === 'Escape') { e.preventDefault(); closePanels(); }
+              return;
+            }
             if (jumpKeys[e.code] || e.code === 'Enter') {
               e.preventDefault(); ensureAudio();
               if (startGame()) canvas.focus();
@@ -6036,8 +6461,8 @@
             if (startGame()) canvas.focus();
           });
         }
-        overlayWardrobeBtn.addEventListener('click', function () { ensureAudio(); quitToMenu(); });
-        menuBtn.addEventListener('click', function () { ensureAudio(); quitToMenu(); });
+        overlayWardrobeBtn.addEventListener('click', function () { ensureAudio(); quitToMenu(); openPanel('shop'); });
+        menuBtn.addEventListener('click', function () { ensureAudio(); quitToMenu(); openPanel('shop'); });
         restartBtn.addEventListener('click', function () { ensureAudio(); if (startGame()) canvas.focus(); });
         document.getElementById('celebShareBtn').addEventListener('click', function () {
           ensureAudio(); shareCelebration();
@@ -6059,7 +6484,35 @@
           var waves = soundBtn.querySelectorAll('.sound-waves');
           for (var i = 0; i < waves.length; i++) waves[i].style.display = soundOn ? '' : 'none';
           if (soundOn) { ensureAudio(); beep(880, 0.08, 'square', 0.03); }
+          var msb = document.getElementById('menuSoundBtn');
+          if (msb) msb.textContent = soundOn ? '\uD83D\uDD0A' : '\uD83D\uDD07';
         });
+        document.getElementById('shopOpenBtn').addEventListener('click', function () {
+          ensureAudio(); openPanel('shop');
+        });
+        document.getElementById('rankingOpenBtn').addEventListener('click', function () {
+          ensureAudio(); openPanel('ranking');
+        });
+        document.getElementById('shopCloseBtn').addEventListener('click', function () {
+          ensureAudio(); closePanels();
+        });
+        document.getElementById('rankingCloseBtn').addEventListener('click', function () {
+          ensureAudio(); closePanels();
+        });
+        document.getElementById('menuSoundBtn').addEventListener('click', function () {
+          soundBtn.click();
+        });
+        function toggleFullscreen() {
+          try {
+            if (document.fullscreenElement) document.exitFullscreen();
+            else if (document.documentElement.requestFullscreen) {
+              var pr = document.documentElement.requestFullscreen();
+              if (pr && pr.catch) pr.catch(function () {});
+            }
+          } catch (e) { /* fullscreen is a bonus */ }
+        }
+        document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
+        document.getElementById('menuFullscreenBtn').addEventListener('click', toggleFullscreen);
 
 
         /* ---------- bridge for the Firebase online module ---------- */
