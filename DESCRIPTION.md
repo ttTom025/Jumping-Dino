@@ -12,6 +12,7 @@ Sprint through the **Sahara Desert** 🏜️, past the **Pyramids of Giza**, und
 ## ✨ Special Features
 
 - 🚁 **HELICOPTER BOSS MODE** — reach a best score of **3000** to unlock it! The helicopter hovers low and shoots bombs straight at you: **jump** the low ones, **duck** the middle ones, **stay down** for the high ones — and watch the red aim line! It never dies, and the more damage you deal, the faster and smarter it fights. How much DAMAGE can you deal before your 3 hearts run out? ❤️❤️❤️
+- 💥 **CRITS, COMBOS & HEART HEALS** — every hit pops a damage number that flies off the helicopter (bigger damage, BIGGER number!), lucky hits go **CRIT** for double damage, non-stop hits build a 🔥 combo for bonus coins, and floating ❤️ hearts heal you mid-fight — grab one before the bombs get you!
 - 🔫 **4 GUNS** — free **MP5**, **M416** (600🪙), **AK-47** (900🪙)… or save up **1500🪙** for the mighty **GATLING GUN** 🔥 Hold fire and its barrels spin up faster and faster into a ridiculous 18-shots-per-second bullet hose!
 - 🏆 **TWO global rankings** — best **RUN** score AND best **BOSS** damage. Two crowns, one dino. Can you reach #1 in both? 👑👑
 - 🌍 **Travel the world** — 8 destinations in one endless run, the background changes as you run
@@ -39,7 +40,7 @@ Sprint through the **Sahara Desert** 🏜️, past the **Pyramids of Giza**, und
 - **J** — shoot (Boss mode)
 - **P** — pause
 
-Collect ⭐ stars to charge FEVER mode, skim past obstacles for near-miss bonuses, and whatever you do… don't kiss the cactus. 🌵💀 In Boss mode the stars become ammo boxes — grab them, keep firing, and don't let the helicopter win!
+Collect ⭐ stars to charge FEVER mode, skim past obstacles for near-miss bonuses, and whatever you do… don't kiss the cactus. 🌵💀 In Boss mode the stars become ammo boxes and ❤️ hearts float by to heal you — grab them, keep firing, build that combo, and don't let the helicopter win!
 
 ## ▶️ Play Now — Free!
 

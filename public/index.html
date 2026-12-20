@@ -2782,7 +2782,26 @@
           beep(110, 0.32, 'sine', 0.11, 0, 34);
           beep(64, 0.42, 'sine', 0.09, 0.02, 28);
         }
-        function sfxHitMetal() { beep(1350 + Math.random() * 500, 0.05, 'square', 0.028, 0, 700); }
+        /* hit clang climbs a pitch ladder as the combo grows */
+        function sfxHitMetal(comboN) {
+          var lift = Math.min(comboN || 0, 40) * 24;
+          beep(1250 + lift + Math.random() * 260, 0.05, 'square', 0.028, 0, 700 + lift * 0.5);
+        }
+        function sfxCrit() {
+          beep(2100, 0.09, 'square', 0.045, 0, 900);
+          beep(320, 0.16, 'triangle', 0.07, 0, 140); // deep clang body
+          beep(2900, 0.14, 'sine', 0.035, 0.03, 3400);
+        }
+        function sfxHeal() {
+          beep(659, 0.14, 'sine', 0.055);
+          beep(880, 0.18, 'sine', 0.055, 0.1);
+          beep(1318, 0.26, 'sine', 0.05, 0.2);
+        }
+        function sfxMilestone() {
+          beep(784, 0.1, 'triangle', 0.055);
+          beep(1046, 0.12, 'triangle', 0.055, 0.08);
+          beep(1568, 0.2, 'triangle', 0.06, 0.16);
+        }
         function sfxReload() {
           beep(420, 0.05, 'square', 0.035); beep(260, 0.05, 'square', 0.04, 0.14);
           beep(620, 0.06, 'square', 0.045, 0.3);
@@ -2945,7 +2964,9 @@
         var boss = null;
         var bullets = [], bombs = [], bossFloaters = [], explosions = [];
         var shootHeld = false, bossCoinsBanked = true;
-        function bossCoinsEarned() { return boss ? Math.floor(boss.damage / 25) : 0; }
+        function bossCoinsEarned() {
+          return boss ? Math.floor(boss.damage / 25) + (boss.comboCoins || 0) : 0;
+        }
         var score = 0;
         var hiScore = 0;
         var speed = 0;
@@ -3120,9 +3141,56 @@
         function confetti(x, y, count) {
           burst(x, y, count, CONFETTI_COLORS, 260, 340, 3.4);
         }
-        function floater(x, y, text, color, size) {
-          floaters.push({ x: x, y: y, text: text, color: color || '#ffffff',
-                          size: size || 17, life: 0, maxLife: 1.05 });
+        function floater(x, y, text, color, size, opts) {
+          opts = opts || {};
+          var fl = { x: x, y: y, text: text, color: color || '#ffffff',
+                     size: size || 17, life: 0,
+                     maxLife: opts.maxLife || 1.05,
+                     scale: opts.pop ? 0.4 : 1, pop: !!opts.pop,
+                     vx: opts.vx || 0, vy: opts.vy || 0,
+                     grav: opts.grav || 0, rot: opts.rot || 0,
+                     vr: opts.vr || 0, arc: !!opts.arc };
+          floaters.push(fl);
+          /* pool cap: recycle the oldest so gatling streams can
+             never pile up unbounded numbers */
+          if (floaters.length > 42) floaters.splice(0, floaters.length - 42);
+          return fl;
+        }
+        /* Damage number tiers: bigger damage = bigger, hotter number.
+           Sizes/colours are fixed tiers so every common label can be
+           pre-baked at loading and scaled by transform in flight. */
+        function damageTier(dmg, crit) {
+          if (crit) return { size: 32, color: '#ffe45e' };
+          if (dmg > 30) return { size: 30, color: '#ff3b30' };
+          if (dmg > 20) return { size: 27, color: '#ff6b35' };
+          if (dmg > 11) return { size: 23, color: '#ff9f1c' };
+          if (dmg > 6) return { size: 19, color: '#ffd23f' };
+          return { size: 16, color: '#ffffff' };
+        }
+        /* A damage number that POPS (fast scale-up with overshoot)
+           then arcs: thrown up with a sideways kick, gravity bends
+           it into a parabola, slight spin, fades at the end. */
+        function damageFloater(x, y, dmg, crit) {
+          var tier = damageTier(dmg, crit);
+          return floater(x + (Math.random() - 0.5) * 26,
+                         y - 24 + (Math.random() - 0.5) * 10,
+                         '-' + dmg, tier.color, tier.size, {
+            pop: true, arc: true, maxLife: crit ? 1.25 : 1.05,
+            vx: (Math.random() - 0.5) * 130 + 30,
+            vy: -(152 + Math.random() * 58 + Math.min(42, dmg * 1.1)),
+            grav: 540,
+            rot: (Math.random() - 0.5) * 0.22,
+            vr: (Math.random() - 0.5) * 1.5
+          });
+        }
+        /* pop-arc floater for combo / milestone / heal celebrations */
+        function popFloater(x, y, text, color, size) {
+          return floater(x, y, text, color, size, {
+            pop: true, arc: true, maxLife: 1.12,
+            vx: (Math.random() - 0.5) * 40, vy: -148, grav: 460,
+            rot: (Math.random() - 0.5) * 0.14,
+            vr: (Math.random() - 0.5) * 0.8
+          });
         }
         function showBanner(title, sub) {
           banner = { title: title, sub: sub || '', start: elapsed, until: elapsed + 2.3 };
@@ -3394,7 +3462,12 @@
             mag: gun.mag, reserve: 90, reloadT: 0, shotT: 0,
             muzzle: 0, recoil: 0, shots: 0, hits: 0, dead: false,
             spin: 0, spinAngle: 0, dmgAgg: 0, dmgAggT: 0,
-            dmgAggX: 0, dmgAggY: 0, lastHitSfx: 0
+            dmgAggX: 0, dmgAggY: 0, lastHitSfx: 0,
+            /* hit juice: combo / crits / milestones / heart heals */
+            combo: 0, comboT: 0, bestCombo: 0, comboPop: 0,
+            comboCoins: 0, crits: 0, forceCrit: false, lastCritPop: 0,
+            nextMile: 500, flinch: 0, heartPulse: 0,
+            heartT: 19 + Math.random() * 5, heartSpawned: false
           };
           pickups = [];
           state = 'running';
@@ -3977,9 +4050,31 @@
             }
           }
           for (i = floaters.length - 1; i >= 0; i--) {
-            floaters[i].life += dt;
-            floaters[i].y -= 36 * dt;
-            if (floaters[i].life >= floaters[i].maxLife) floaters.splice(i, 1);
+            var fl2 = floaters[i];
+            fl2.life += dt;
+            if (fl2.arc) {
+              /* thrown up, gravity bends it into an arc */
+              fl2.vy += fl2.grav * dt;
+              fl2.x += fl2.vx * dt;
+              fl2.y += fl2.vy * dt;
+              fl2.rot += fl2.vr * dt;
+            } else {
+              fl2.y -= 36 * dt;
+            }
+            if (fl2.pop) {
+              /* fast pop: 0.4 -> 1.35 overshoot in ~80ms, settle
+                 to 1.0 by ~150ms (ease-out both legs) */
+              var pt = fl2.life / 0.15;
+              if (pt >= 1) fl2.scale = 1;
+              else if (pt < 0.55) {
+                var pu = pt / 0.55;
+                fl2.scale = 0.4 + 0.95 * (1 - Math.pow(1 - pu, 3));
+              } else {
+                var pd = (pt - 0.55) / 0.45;
+                fl2.scale = 1.35 - 0.35 * (1 - Math.pow(1 - pd, 2));
+              }
+            }
+            if (fl2.life >= fl2.maxLife) floaters.splice(i, 1);
           }
 
           if (state !== 'running') return;
@@ -4277,9 +4372,40 @@
         }
         function flushDamageFloater() {
           if (!boss || boss.dmgAgg <= 0) return;
-          floater(boss.dmgAggX, boss.dmgAggY - 30, '-' + boss.dmgAgg,
-                  '#ffd23f', boss.dmgAgg >= 25 ? 20 : 17);
+          damageFloater(boss.dmgAggX, boss.dmgAggY, boss.dmgAgg, false);
           boss.dmgAgg = 0; boss.dmgAggT = 0;
+        }
+        /* Combo: consecutive hits keep it alive (1.2s window); it is
+           feedback + a tiny coin bonus at milestones, never a damage
+           multiplier, so boss ranking stays fair. */
+        function bossComboHit() {
+          boss.combo++;
+          boss.comboT = 1.2;
+          if (boss.combo > boss.bestCombo) boss.bestCombo = boss.combo;
+          var bonus = boss.combo === 10 ? 2 : boss.combo === 25 ? 5
+                    : boss.combo === 50 ? 10
+                    : (boss.combo >= 100 && boss.combo % 50 === 0) ? 20 : 0;
+          if (bonus > 0) {
+            boss.comboCoins += bonus;
+            boss.comboPop = 0.3;
+            popFloater(boss.heliX - 46, boss.heliY - 56,
+                       'COMBO x' + boss.combo + '! +' + bonus + ' 🪙',
+                       '#4cc9f0', boss.combo >= 50 ? 28 : 24);
+            burst(boss.heliX, boss.heliY - 40, 14,
+                  ['#4cc9f0', '#ffd23f', '#ffffff'], 190, 380, 3);
+            sfxMilestone();
+          }
+        }
+        /* every 500 damage: a chunky milestone pop over the heli */
+        function bossDamageMilestones() {
+          while (boss.damage >= boss.nextMile) {
+            popFloater(boss.heliX - 30, boss.heliY - 64,
+                       boss.nextMile + ' DMG!', '#ffd23f', 30);
+            confetti(boss.heliX, boss.heliY - 30, 26);
+            shake = Math.max(shake, 6 * shakeScale);
+            sfxMilestone();
+            boss.nextMile += 500;
+          }
         }
         function fireGun() {
           var gun = gunById(equippedGun);
@@ -4353,6 +4479,9 @@
           if ((directHit || overlap) && boss.invuln <= 0 && !boss.dead) {
             boss.hearts--;
             boss.invuln = 1.4;
+            boss.combo = 0; boss.comboT = 0; // taking a hit breaks combo
+            /* first heart hurries in after the first damage taken */
+            if (!boss.heartSpawned && boss.heartT > 5) boss.heartT = 5;
             shake = Math.max(shake, 22 * shakeScale);
             floater(cx, cy - 52, boss.hearts > 0 ? '💔 ' + boss.hearts : '💥',
                     '#ff5d73', 22);
@@ -4398,6 +4527,14 @@
             boss.dmgAggT += dt;
             if (boss.dmgAggT >= 0.35) flushDamageFloater();
           }
+          /* hit-juice timers: combo window, heli flinch, HUD pulse */
+          if (boss.comboT > 0) {
+            boss.comboT -= dt;
+            if (boss.comboT <= 0) boss.combo = 0;
+          }
+          boss.comboPop = Math.max(0, boss.comboPop - dt);
+          boss.flinch = Math.max(0, boss.flinch - dt * 5.5);
+          boss.heartPulse = Math.max(0, boss.heartPulse - dt * 2.2);
           if (shootHeld && boss.reloadT <= 0 && boss.shotT <= 0) fireGun();
 
           /* helicopter movement: LOW hover, skids near the ground.
@@ -4465,25 +4602,43 @@
             if (Math.abs(bu.x - boss.heliX) < 74 && Math.abs(bu.y - boss.heliY) < 31) {
               bullets.splice(i, 1);
               boss.hits++;
-              boss.damage += bu.damage;
-              boss.hitFlash = 0.09;
+              /* CRIT: ~10% of hits land double, gold and huge */
+              var crit = boss.forceCrit || Math.random() < 0.10;
+              boss.forceCrit = false;
+              var dealt = bu.damage * (crit ? 2 : 1);
+              if (crit) boss.crits++;
+              boss.damage += dealt;
+              boss.hitFlash = crit ? 0.14 : 0.09;
+              boss.flinch = Math.min(1, boss.flinch + (crit ? 0.9 : 0.45));
+              bossComboHit();
+              /* metal chips + sparks fly off the armour */
+              burst(bu.x, bu.y, crit ? 16 : (bu.gatling ? 3 : 9),
+                    ['#ffd23f', '#ff8c42', '#ffffff', '#8d99ae', '#5b6672'],
+                    crit ? 260 : 170, 520, crit ? 3.2 : 2.8);
               if (bu.gatling) {
                 /* 18 hits/s would spam unreadable numbers: add them
-                   up and show one chunky total instead */
-                boss.dmgAgg += bu.damage;
+                   up and show one chunky pop-arc total instead;
+                   crits still shout, throttled so they stay special */
+                boss.dmgAgg += dealt;
                 boss.dmgAggX = bu.x; boss.dmgAggY = bu.y;
                 if (boss.dmgAgg >= 25) flushDamageFloater();
-                burst(bu.x, bu.y, 3, ['#ffd23f', '#ff8c42', '#ffffff'],
-                      150, 420, 2.4);
-                if (elapsed - boss.lastHitSfx > 0.07) {
-                  boss.lastHitSfx = elapsed; sfxHitMetal();
+                if (crit && elapsed - boss.lastCritPop > 0.45) {
+                  boss.lastCritPop = elapsed;
+                  popFloater(bu.x, bu.y - 46, 'CRIT!', '#ffe45e', 24);
+                  sfxCrit();
+                } else if (elapsed - boss.lastHitSfx > 0.07) {
+                  boss.lastHitSfx = elapsed; sfxHitMetal(boss.combo);
                 }
+              } else if (crit) {
+                damageFloater(bu.x, bu.y, dealt, true);
+                popFloater(bu.x, bu.y - 52, 'CRIT!', '#ffe45e', 26);
+                shake = Math.max(shake, 5 * shakeScale);
+                sfxCrit();
               } else {
-                floater(bu.x, bu.y - 26, '-' + bu.damage, '#ffd23f', 17);
-                burst(bu.x, bu.y, 9, ['#ffd23f', '#ff8c42', '#ffffff', '#8d99ae'],
-                      170, 420, 2.8);
-                sfxHitMetal();
+                damageFloater(bu.x, bu.y, dealt, false);
+                sfxHitMetal(boss.combo);
               }
+              bossDamageMilestones();
               var newPhase = bossPhaseFor(boss.damage);
               if (newPhase > boss.phase) {
                 boss.phase = newPhase;
@@ -4585,6 +4740,29 @@
               phase: Math.random() * Math.PI * 2, taken: false, ammo: true
             });
           }
+          /* heart healing pickups, like the ammo: first one ~20s in
+             (sooner after first damage), then every ~26-35s, keener
+             when hearts are low; never dropped into a bomb wall */
+          boss.heartT -= dt;
+          if (boss.heartT <= 0) {
+            var heartOnScreen = pickups.some(function (q) { return q.heart; });
+            var bombNear = bombs.some(function (b) {
+              return b.x > DINO_X - 30 && b.x < DINO_X + 210;
+            });
+            if (heartOnScreen || bombNear) {
+              boss.heartT = 1; // retry shortly, keep it fair
+            } else {
+              boss.heartSpawned = true;
+              boss.heartT = (26 + Math.random() * 9) *
+                            (boss.hearts <= 1 ? 0.7 : 1);
+              pickups.push({
+                x: W + 50,
+                h: [36, 74, 112][Math.floor(Math.random() * 3)],
+                phase: Math.random() * Math.PI * 2, taken: false,
+                heart: true
+              });
+            }
+          }
           for (i = pickups.length - 1; i >= 0; i--) {
             var pk = pickups[i];
             pk.x -= runSpeed * dt;
@@ -4593,11 +4771,29 @@
             if (pk.x > db.x - 14 && pk.x < db.x + db.w + 14 &&
                 py > db.y - 14 && py < db.y + db.h + 14) {
               pickups.splice(i, 1);
-              boss.reserve += 30;
-              floater(pk.x, py - 20, '+30 AMMO', '#80ed99', 17);
-              burst(pk.x, py, 12, ['#80ed99', '#ffd23f', '#ffffff'], 130, 180, 2.8);
-              sfxCoin(4);
-              if (boss.mag === 0) startReload();
+              if (pk.heart && boss.hearts < 3) {
+                boss.hearts++;
+                boss.heartPulse = 1;
+                popFloater(pk.x, py - 26, '+1 ❤️', '#ff8fab', 24);
+                burst(pk.x, py, 18,
+                      ['#ff8fab', '#80ed99', '#ffffff', '#ffd23f'],
+                      150, 200, 3);
+                sfxHeal();
+              } else if (pk.heart) {
+                /* full hearts: never wasted, converts to ammo */
+                boss.reserve += 15;
+                popFloater(pk.x, py - 26, '+15 AMMO', '#80ed99', 19);
+                burst(pk.x, py, 12, ['#80ed99', '#ff8fab', '#ffffff'],
+                      130, 180, 2.8);
+                sfxCoin(4);
+                if (boss.mag === 0) startReload();
+              } else {
+                boss.reserve += 30;
+                floater(pk.x, py - 20, '+30 AMMO', '#80ed99', 17);
+                burst(pk.x, py, 12, ['#80ed99', '#ffd23f', '#ffffff'], 130, 180, 2.8);
+                sfxCoin(4);
+                if (boss.mag === 0) startReload();
+              }
             }
           }
 
@@ -8023,6 +8219,35 @@
           spriteCache.ammo = c;
           return c;
         }
+        /* heart healing pickup: glowing pink heart with a white
+           cross, baked once at loading like the ammo box */
+        function heartPickupSprite() {
+          if (spriteCache.heartPickup) return spriteCache.heartPickup;
+          var c = makeCanvas(128, 128), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          g.translate(32, 32);
+          var glow = g.createRadialGradient(0, 0, 2, 0, 0, 30);
+          glow.addColorStop(0, 'rgba(255,143,171,0.9)');
+          glow.addColorStop(1, 'rgba(255,143,171,0)');
+          g.fillStyle = glow; g.fillRect(-32, -32, 64, 64);
+          g.fillStyle = '#e63950';
+          g.strokeStyle = 'rgba(15,23,42,0.65)'; g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(0, 15);
+          g.bezierCurveTo(-20, 1, -16, -16, -7.5, -16);
+          g.bezierCurveTo(-2.5, -16, 0, -11, 0, -7.5);
+          g.bezierCurveTo(0, -11, 2.5, -16, 7.5, -16);
+          g.bezierCurveTo(16, -16, 20, 1, 0, 15);
+          g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = 'rgba(255,255,255,0.55)';
+          g.beginPath(); g.ellipse(-7, -9, 5, 3.2, -0.5, 0, Math.PI * 2); g.fill();
+          /* white healing cross */
+          g.fillStyle = '#ffffff';
+          g.fillRect(-2.2, -8, 4.4, 13);
+          g.fillRect(-6.5, -3.7, 13, 4.4);
+          spriteCache.heartPickup = c;
+          return c;
+        }
         var GATLING_FRAMES = 8; // one 60-degree barrel cycle
         function gunSprite(id, frame) {
           if (id === 'gatling') {
@@ -8351,9 +8576,26 @@
           heartSprite(true); heartSprite(false);
           for (var f = 0; f < 6; f++) explosionSprite(f);
           previewBackdropSprite(); heroBackdropSprite();
-          ['-5', '-6', '-10', '-11', '-15', '-20', '-25'].forEach(function (t) {
-            floaterSprite(t, '#ffd23f', t === '-25' ? 20 : 17);
+          /* damage-number tiers (size/colour by damage, gold crits),
+             combo + milestone pops, heal labels: all pre-baked */
+          [[5, false], [6, false], [10, false], [11, false], [12, true],
+           [15, false], [20, false], [22, true], [25, false],
+           [30, false], [40, true], [50, false]].forEach(function (pair) {
+            var tier = damageTier(pair[0], pair[1]);
+            floaterSprite('-' + pair[0], tier.color, tier.size);
           });
+          floaterSprite('CRIT!', '#ffe45e', 24);
+          floaterSprite('CRIT!', '#ffe45e', 26);
+          floaterSprite('COMBO x10! +2 🪙', '#4cc9f0', 24);
+          floaterSprite('COMBO x25! +5 🪙', '#4cc9f0', 24);
+          floaterSprite('COMBO x50! +10 🪙', '#4cc9f0', 28);
+          floaterSprite('COMBO x100! +20 🪙', '#4cc9f0', 28);
+          ['500 DMG!', '1000 DMG!', '1500 DMG!', '2000 DMG!'].forEach(function (t) {
+            floaterSprite(t, '#ffd23f', 30);
+          });
+          floaterSprite('+1 ❤️', '#ff8fab', 24);
+          floaterSprite('+15 AMMO', '#80ed99', 19);
+          heartPickupSprite();
           floaterSprite('+30 AMMO', '#80ed99', 17);
           floaterSprite('NO AMMO!', '#ff5d73', 18);
           floaterSprite('CLOSE!', '#4cc9f0', 16);
@@ -8694,7 +8936,7 @@
             ctx.restore();
           }
 
-          // golden star pickups (ammo boxes in boss mode)
+          // golden star pickups (ammo boxes + heart heals in boss mode)
           var starSpr = gameMode === 'boss' ? ammoSprite() : starSprite();
           for (i = 0; i < pickups.length; i++) {
             var pk = pickups[i];
@@ -8702,10 +8944,18 @@
             var pulse = 1 + Math.sin(elapsed * 5 + pk.phase) * 0.12;
             ctx.save();
             ctx.translate(pk.x, py);
-            ctx.rotate(gameMode === 'boss' ? Math.sin(elapsed * 2.4 + pk.phase) * 0.12
-                                           : Math.sin(elapsed * 2.4 + pk.phase) * 0.35);
-            var ss = 62 * pulse;
-            ctx.drawImage(starSpr, -ss / 2, -ss / 2, ss, ss);
+            if (pk.heart) {
+              /* heartbeat pulse: double-thump scale, gentle sway */
+              var beat = Math.pow(Math.abs(Math.sin(elapsed * 3.4 + pk.phase)), 3);
+              var hs = 58 * (1 + beat * 0.16);
+              ctx.rotate(Math.sin(elapsed * 2.4 + pk.phase) * 0.1);
+              ctx.drawImage(heartPickupSprite(), -hs / 2, -hs / 2, hs, hs);
+            } else {
+              ctx.rotate(gameMode === 'boss' ? Math.sin(elapsed * 2.4 + pk.phase) * 0.12
+                                             : Math.sin(elapsed * 2.4 + pk.phase) * 0.35);
+              var ss = 62 * pulse;
+              ctx.drawImage(starSpr, -ss / 2, -ss / 2, ss, ss);
+            }
             ctx.restore();
           }
 
@@ -8775,7 +9025,17 @@
             ctx.globalAlpha = 0.25;
             ctx.drawImage(shadowSprite(), boss.heliX - 86, GROUND_Y - 14, 172, 43);
             ctx.restore();
-            ctx.drawImage(heliSpr, boss.heliX - 90, boss.heliY - 52, 180, 105);
+            if (boss.flinch > 0.02) {
+              /* hit flinch: knockback wobble that springs back */
+              ctx.save();
+              ctx.translate(boss.heliX + boss.flinch * 6,
+                            boss.heliY + Math.sin(elapsed * 55) * boss.flinch * 2.5);
+              ctx.rotate(Math.sin(elapsed * 47) * boss.flinch * 0.035);
+              ctx.drawImage(heliSpr, -90, -52, 180, 105);
+              ctx.restore();
+            } else {
+              ctx.drawImage(heliSpr, boss.heliX - 90, boss.heliY - 52, 180, 105);
+            }
             if (boss.heliMuzzle > 0) {
               ctx.save();
               ctx.globalAlpha = Math.min(1, boss.heliMuzzle / 0.09);
@@ -8887,15 +9147,30 @@
           }
           ctx.globalAlpha = 1;
 
-          // floating score text (pre-baked labels with a dark halo)
+          // floating score text (pre-baked labels with a dark halo);
+          // pop/arc numbers scale + rotate via transform, hold full
+          // alpha through the arc, then fade near the end
           for (i = 0; i < floaters.length; i++) {
             var fl = floaters[i];
             var flSpr = floaterSprite(fl.text, fl.color, fl.size);
+            var flFrac = fl.life / fl.maxLife;
             ctx.save();
-            ctx.globalAlpha = Math.max(0, 1 - Math.pow(fl.life / fl.maxLife, 2));
-            ctx.drawImage(flSpr, fl.x - flSpr._logicalW / 2,
-                          fl.y - flSpr._logicalH / 2,
-                          flSpr._logicalW, flSpr._logicalH);
+            ctx.globalAlpha = fl.arc
+              ? (flFrac < 0.62 ? 1 : Math.max(0, 1 - (flFrac - 0.62) / 0.38))
+              : Math.max(0, 1 - Math.pow(flFrac, 2));
+            if (fl.pop || fl.rot) {
+              ctx.translate(fl.x, fl.y);
+              if (fl.rot) ctx.rotate(fl.rot);
+              var flScale = fl.scale || 1;
+              ctx.scale(flScale, flScale);
+              ctx.drawImage(flSpr, -flSpr._logicalW / 2,
+                            -flSpr._logicalH / 2,
+                            flSpr._logicalW, flSpr._logicalH);
+            } else {
+              ctx.drawImage(flSpr, fl.x - flSpr._logicalW / 2,
+                            fl.y - flSpr._logicalH / 2,
+                            flSpr._logicalW, flSpr._logicalH);
+            }
             ctx.restore();
           }
 
@@ -9009,8 +9284,47 @@
           } // end HUD (hidden behind menu screens)
           if (state !== 'menu' && gameMode === 'boss' && boss) {
             var hud = bossHudSprite();
-            ctx.drawImage(hud.canvas, 0, 0, hud.w * 2, 208,
-                          W - 12 - hud.w, 10, hud.w, hud.h);
+            if (boss.heartPulse > 0.02) {
+              /* heal pulse: HUD swells briefly from the top-right */
+              var hudScale = 1 + boss.heartPulse * 0.07;
+              ctx.save();
+              ctx.translate(W - 12, 10);
+              ctx.scale(hudScale, hudScale);
+              ctx.drawImage(hud.canvas, 0, 0, hud.w * 2, 208,
+                            -hud.w, 0, hud.w, hud.h);
+              ctx.restore();
+            } else {
+              ctx.drawImage(hud.canvas, 0, 0, hud.w * 2, 208,
+                            W - 12 - hud.w, 10, hud.w, hud.h);
+            }
+            /* combo counter under the HUD: pops at milestones,
+               timer bar shows the 1.2s window draining */
+            if (boss.combo >= 3 && boss.comboT > 0) {
+              var comboScale = 1 + (boss.comboPop > 0
+                ? Math.sin(Math.min(1, boss.comboPop / 0.3) * Math.PI) * 0.45 : 0);
+              ctx.save();
+              ctx.translate(W - 72, 124);
+              ctx.scale(comboScale, comboScale);
+              ctx.globalAlpha = Math.min(1, boss.comboT / 0.45);
+              ctx.font = '800 ' + (boss.combo >= 25 ? 24 : 20) +
+                         'px ui-monospace, Menlo, Consolas, monospace';
+              ctx.textAlign = 'right';
+              ctx.textBaseline = 'middle';
+              ctx.lineWidth = 5; ctx.lineJoin = 'round';
+              ctx.strokeStyle = 'rgba(15,23,42,0.7)';
+              var comboHudText = '🔥 x' + boss.combo;
+              ctx.strokeText(comboHudText, 0, 0);
+              ctx.fillStyle = boss.combo >= 25 ? '#ff9f1c' : '#4cc9f0';
+              ctx.fillText(comboHudText, 0, 0);
+              var comboBarW = 74;
+              ctx.globalAlpha *= 0.85;
+              ctx.fillStyle = 'rgba(13,24,38,0.5)';
+              ctx.fillRect(-comboBarW, 14, comboBarW, 5);
+              ctx.fillStyle = '#ffd23f';
+              ctx.fillRect(-comboBarW, 14,
+                           comboBarW * Math.max(0, boss.comboT / 1.2), 5);
+              ctx.restore();
+            }
           }
           // big centre banner: new destination, or FEVER
           if (banner && elapsed < banner.until && state === 'running') {
@@ -9463,7 +9777,21 @@
                 shots: boss ? boss.shots : 0, hits: boss ? boss.hits : 0,
                 spin: boss ? boss.spin : 0,
                 fireRate: boss ? currentGunRate(gunById(equippedGun)) : 0,
-                dmgAgg: boss ? boss.dmgAgg : 0
+                dmgAgg: boss ? boss.dmgAgg : 0,
+                combo: boss ? boss.combo : 0,
+                bestCombo: boss ? boss.bestCombo : 0,
+                comboCoins: boss ? boss.comboCoins : 0,
+                crits: boss ? boss.crits : 0,
+                nextMile: boss ? boss.nextMile : 0,
+                heartT: boss ? boss.heartT : 0,
+                pickupList: pickups.map(function (q) {
+                  return { x: q.x, h: q.h, heart: !!q.heart, ammo: !!q.ammo };
+                }),
+                floaterList: floaters.map(function (f) {
+                  return { text: f.text, size: f.size, color: f.color,
+                           x: f.x, y: f.y, scale: f.scale, life: f.life,
+                           arc: f.arc };
+                })
               };
             },
             setShootHeld: function (v) { shootHeld = !!v; },
@@ -9480,7 +9808,17 @@
             },
             hurt: function () {
               if (boss && boss.hearts > 0) { boss.invuln = 0; boss.hearts--; if (boss.hearts <= 0) bossGameOver(); }
-            }
+            },
+            forceCrit: function () { if (boss) boss.forceCrit = true; },
+            spawnHeart: function (h, x) {
+              if (!boss) return false;
+              pickups.push({ x: x === undefined ? W + 50 : x,
+                             h: h === undefined ? 36 : h,
+                             phase: 0, taken: false, heart: true });
+              boss.heartSpawned = true;
+              return true;
+            },
+            setHearts: function (n) { if (boss) boss.hearts = n; }
           },
           showNameGate: function (name) {
             onlineHooks.entered = false;
