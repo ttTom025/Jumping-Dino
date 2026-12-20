@@ -11,7 +11,7 @@ Run through the **Sahara Desert** 🏜️, past the **Pyramids of Giza**, under 
 
 ## ✨ Special Features
 
-- 🚁 **HELICOPTER BOSS MODE** — reach a best score of **3000** to unlock it! Dodge the bombs, grab ammo, and shoot the helicopter with an **MP5, M416 or AK-47**. It never dies — how much DAMAGE can you deal before your 3 hearts run out? ❤️❤️❤️
+- 🚁 **HELICOPTER BOSS MODE** — reach a best score of **3000** to unlock it! Dodge the bombs, grab ammo, and shoot the helicopter with an **MP5, M416 or AK-47**… or save up **1500🪙** for the mighty **GATLING GUN** 🔥 — hold fire and its barrels spin up faster and faster into a ridiculous bullet hose! It never dies — how much DAMAGE can you deal before your 3 hearts run out? ❤️❤️❤️
 - 🌍 **Travel the world** — the background changes as you run, country after country
 - 🐱🐶 **Not just a dinosaur!** Unlock and play as a Cat, Dog, Capybara, Panda, Lion, Tiger or Elephant — 8 animals in total!
 - 👕 **Skins & outfits** — every animal has 4 skins. Earn coins and dress your runner up: a ninja cat, a pirate dog, an astronaut capybara, a dragon-warrior panda, a royal lion, a ninja tiger, a royal elephant and more
@@ -46,4 +46,4 @@ Collect ⭐ stars to charge FEVER mode, skim past obstacles for near-miss bonuse
 
 Works on phone and computer. One more run. You know you want to. 😏
 
-#JumpingDino #DinoGame #EndlessRunner #BrowserGame #WebGame #FreeGame #HTML5Game #DinosaurGame #ChromeDino #RunnerGame #CasualGame #IndieGame #PlayOnline #MobileGame #Capybara #Panda #CatGame #Lion #Tiger #Elephant #HighScore #Leaderboard #BossFight #HelicopterBoss
+#JumpingDino #DinoGame #EndlessRunner #BrowserGame #WebGame #FreeGame #HTML5Game #DinosaurGame #ChromeDino #RunnerGame #CasualGame #IndieGame #PlayOnline #MobileGame #Capybara #Panda #CatGame #Lion #Tiger #Elephant #HighScore #Leaderboard #BossFight #HelicopterBoss #GatlingGun

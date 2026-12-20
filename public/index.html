@@ -1439,7 +1439,7 @@
       .boss-btn:active { transform:translateY(3px); border-bottom-width:3px; }
       .boss-btn.locked { filter:grayscale(.55) brightness(.82); }
       .boss-btn:disabled { opacity:.55; cursor:default; }
-      .weapon-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+      .weapon-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
       .weapon-card .skin-preview { background:linear-gradient(180deg,#2b3a4a,#16222e); }
       .weapon-card canvas { width:100%; height:auto; aspect-ratio:170/95; display:block; }
       .stat-bars { font-size:12px; font-weight:800; color:var(--ink-soft); line-height:1.9; }
@@ -1470,7 +1470,14 @@
       .boss-results-actions button.secondary { background:#fff; color:#21303d; border-color:rgba(46,58,68,.3); }
       @media (max-width:760px) {
         .boss-btn { min-height:64px; font-size:23px; }
-        .weapon-grid { grid-template-columns:1fr; }
+        .weapon-grid { grid-template-columns:repeat(2,1fr); gap:9px; }
+        .weapon-grid .stat-bar { width:42px; }
+        /* weapon cards stay stacked (preview on top) in the 2x2 grid,
+           unlike the row layout phone skin cards use */
+        .weapon-grid .weapon-card { flex-direction:column; }
+        .weapon-grid .skin-preview { flex:none; }
+        .weapon-grid .skin-preview canvas { height:auto; aspect-ratio:170/95; min-height:0; }
+        .weapon-grid .skin-body { padding:9px 10px 11px; }
         .boss-damage { font-size:52px; }
       }
       @media (max-height:500px) and (orientation:landscape) {
@@ -2230,7 +2237,16 @@
           { id: 'm416', name: 'M416', price: 600, damage: 11, rate: 7, mag: 30,
             reload: 1.3, spread: 0.032, kick: 2.4, color: '#4a5d3a', accent: '#c9b458' },
           { id: 'ak47', name: 'AK-47', price: 900, damage: 20, rate: 4.5, mag: 25,
-            reload: 1.6, spread: 0.045, kick: 4.2, color: '#5d3a22', accent: '#d9a441' }
+            reload: 1.6, spread: 0.045, kick: 4.2, color: '#5d3a22', accent: '#d9a441' },
+          /* Gatling: top tier. Barrels spin up while fire is held:
+             4/s -> 18/s over ~0.8s, spread tightening as they spin.
+             Highest DPS at full spin, but 5 DMG/bullet, a 100-round
+             mag it empties in ~6s, slow 2.2s reload and ammo boxes
+             still only +30 — the helicopter's dodging still matters. */
+          { id: 'gatling', name: 'Gatling', price: 1500, damage: 5, rate: 18,
+            rateMin: 4, spinUp: 0.8, mag: 100, reload: 2.2,
+            spread: 0.09, spreadFull: 0.042, kick: 2.6,
+            color: '#333c48', accent: '#ffb703' }
         ];
         var ownedGuns = { mp5: true };
         var equippedGun = 'mp5';
@@ -2676,10 +2692,14 @@
         function sfxSmash() { beep(220, 0.14, 'sawtooth', 0.055, 0, 70); beep(1400, 0.08, 'square', 0.025, 0.02, 500); }
         function sfxArrival() { beep(784, 0.12, 'triangle', 0.045); beep(1047, 0.2, 'triangle', 0.045, 0.11); }
         function sfxCrash() { beep(160, 0.3, 'sawtooth', 0.05); beep(90, 0.4, 'sawtooth', 0.045, 0.05); }
-        function sfxGun(id) {
+        function sfxGun(id, spin) {
           if (!soundOn || !audioCtx) return;
           var t = audioCtx.currentTime;
-          if (id === 'ak47') {
+          if (id === 'gatling') {
+            var sp = spin || 0;
+            crackBurst(t, 0.03, 'bandpass', 2300 + sp * 1000, 1.0, 0.065 + sp * 0.03);
+            beep(175 + sp * 170, 0.032, 'triangle', 0.028, 0, 95 + sp * 60);
+          } else if (id === 'ak47') {
             crackBurst(t, 0.09, 'lowpass', 900, 0.8, 0.20);
             beep(150, 0.09, 'triangle', 0.07, 0, 60);
           } else if (id === 'm416') {
@@ -2689,6 +2709,41 @@
             crackBurst(t, 0.04, 'bandpass', 2100, 1.1, 0.11);
             beep(320, 0.04, 'triangle', 0.035, 0, 140);
           }
+        }
+        /* Gatling spin whir: one continuous oscillator whose pitch
+           and volume follow the barrel spin — rises while fire is
+           held, winds down on release. No per-frame allocation. */
+        var gatlingWhir = null;
+        function updateGatlingWhir(spin, held) {
+          if (!soundOn || !audioCtx || spin <= 0.015) { stopGatlingWhir(); return; }
+          if (!gatlingWhir) {
+            try {
+              var osc = audioCtx.createOscillator();
+              var filter = audioCtx.createBiquadFilter();
+              var gain = audioCtx.createGain();
+              osc.type = 'sawtooth';
+              filter.type = 'lowpass'; filter.Q.value = 2.2;
+              gain.gain.value = 0.0001;
+              osc.connect(filter).connect(gain).connect(audioOut());
+              osc.start();
+              gatlingWhir = { osc: osc, filter: filter, gain: gain };
+            } catch (e) { gatlingWhir = null; return; }
+          }
+          var t = audioCtx.currentTime;
+          gatlingWhir.osc.frequency.setTargetAtTime(72 + spin * 305, t, 0.035);
+          gatlingWhir.filter.frequency.setTargetAtTime(520 + spin * 1500, t, 0.035);
+          gatlingWhir.gain.gain.setTargetAtTime(
+            (held ? 0.013 : 0.008) + spin * 0.017, t, 0.045);
+        }
+        function stopGatlingWhir() {
+          if (!gatlingWhir) return;
+          var w = gatlingWhir; gatlingWhir = null;
+          try {
+            var t = audioCtx.currentTime;
+            w.gain.gain.cancelScheduledValues(t);
+            w.gain.gain.setTargetAtTime(0.0001, t, 0.03);
+            w.osc.stop(t + 0.14);
+          } catch (e) { /* already stopped */ }
         }
         function sfxExplosion(big) {
           if (!soundOn || !audioCtx) return;
@@ -2982,6 +3037,7 @@
           lastBankedCoins = 0;
           runRecorded = false;
           bullets = []; bombs = []; explosions = []; shootHeld = false;
+          stopGatlingWhir();
         }
 
         function seedScenery() {
@@ -3306,7 +3362,9 @@
             aiming: false, shotQueue: [], dodgeOffset: 0, heliMuzzle: 0,
             bombT: 1.6, ammoT: 2.2, smokeT: 0, hitFlash: 0, dodgeT: 0,
             mag: gun.mag, reserve: 90, reloadT: 0, shotT: 0,
-            muzzle: 0, recoil: 0, shots: 0, hits: 0, dead: false
+            muzzle: 0, recoil: 0, shots: 0, hits: 0, dead: false,
+            spin: 0, spinAngle: 0, dmgAgg: 0, dmgAggT: 0,
+            dmgAggX: 0, dmgAggY: 0, lastHitSfx: 0
           };
           pickups = [];
           state = 'running';
@@ -3859,6 +3917,7 @@
             if (pt.y > GROUND_Y - 4) { pt.y = -6; pt.x = Math.random() * W; }
           }
 
+          if (state !== 'running') stopGatlingWhir();
           // juice keeps animating on the start / game-over screens
           shake *= Math.exp(-dt * 6.5); if (shake < 0.2) shake = 0;
           for (i = effects.length - 1; i >= 0; i--) {
@@ -4181,6 +4240,17 @@
           boss.reloadT = gun.reload;
           sfxReload();
         }
+        function currentGunRate(gun) {
+          if (gun.id === 'gatling' && boss)
+            return gun.rateMin + (gun.rate - gun.rateMin) * boss.spin;
+          return gun.rate;
+        }
+        function flushDamageFloater() {
+          if (!boss || boss.dmgAgg <= 0) return;
+          floater(boss.dmgAggX, boss.dmgAggY - 30, '-' + boss.dmgAgg,
+                  '#ffd23f', boss.dmgAgg >= 25 ? 20 : 17);
+          boss.dmgAgg = 0; boss.dmgAggT = 0;
+        }
         function fireGun() {
           var gun = gunById(equippedGun);
           if (boss.mag <= 0) {
@@ -4194,20 +4264,42 @@
           }
           boss.mag--;
           boss.shots++;
-          boss.shotT = 1 / gun.rate;
-          boss.muzzle = 0.055;
+          var isGat = gun.id === 'gatling';
+          /* carry the sub-frame remainder so 18/s really is 18/s
+             (a plain reset quantises to every 4th 60fps step = 15/s);
+             a long idle debt is discarded, not burst-fired */
+          var interval = 1 / currentGunRate(gun);
+          boss.shotT = boss.shotT > -interval ? boss.shotT + interval : interval;
+          boss.muzzle = isGat ? 0.04 : 0.055;
           boss.recoil = gun.kick;
           var gp = gunPos();
+          var spread = isGat
+            ? gun.spread + (gun.spreadFull - gun.spread) * boss.spin
+            : gun.spread;
           var ang = Math.atan2(boss.heliY - gp.y, boss.heliX - gp.x) +
-                    (Math.random() - 0.5) * 2 * gun.spread;
+                    (Math.random() - 0.5) * 2 * spread;
           var spd = 980;
+          var muzzleDist = isGat ? 58 : 34; // tracers leave the barrels
           bullets.push({
-            x: gp.x + Math.cos(ang) * 34, y: gp.y + Math.sin(ang) * 34,
+            x: gp.x + Math.cos(ang) * muzzleDist,
+            y: gp.y + Math.sin(ang) * muzzleDist,
             vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-            damage: gun.damage, life: 0
+            damage: gun.damage, life: 0, gatling: isGat
           });
           if (bullets.length > 90) bullets.splice(0, bullets.length - 90);
-          sfxGun(gun.id);
+          if (isGat) {
+            /* strong recoil shake + a brass casing arcing out */
+            shake = Math.max(shake, (1.7 + boss.spin * 2.7) * shakeScale);
+            effects.push({
+              x: gp.x + 6, y: gp.y + 8,
+              vx: -46 - Math.random() * 55, vy: -95 - Math.random() * 70,
+              life: 0, maxLife: 0.65 + Math.random() * 0.3, r: 2.3,
+              color: '#e8b23a', grav: 920, rect: true,
+              rot: Math.random() * Math.PI, bounce: true
+            });
+            if (effects.length > 340) effects.splice(0, effects.length - 340);
+          }
+          sfxGun(gun.id, boss.spin);
           if (boss.mag === 0) startReload();
         }
         function explodeBomb(b, directHit) {
@@ -4259,6 +4351,22 @@
               boss.mag += take;
               boss.reserve -= take;
             }
+          }
+          if (gun.id === 'gatling') {
+            /* spin up while fire is held (and fed), wind down on
+               release / reload / empty — re-spinning costs time */
+            var spinning = shootHeld && boss.reloadT <= 0 && boss.mag > 0;
+            boss.spin = Math.max(0, Math.min(1, boss.spin +
+              (spinning ? dt / gun.spinUp : -dt / 0.55)));
+            boss.spinAngle += dt * 17 * boss.spin;
+            updateGatlingWhir(boss.spin, spinning);
+          } else {
+            boss.spin = 0;
+            stopGatlingWhir();
+          }
+          if (boss.dmgAgg > 0) {
+            boss.dmgAggT += dt;
+            if (boss.dmgAggT >= 0.35) flushDamageFloater();
           }
           if (shootHeld && boss.reloadT <= 0 && boss.shotT <= 0) fireGun();
 
@@ -4329,10 +4437,23 @@
               boss.hits++;
               boss.damage += bu.damage;
               boss.hitFlash = 0.09;
-              floater(bu.x, bu.y - 26, '-' + bu.damage, '#ffd23f', 17);
-              burst(bu.x, bu.y, 9, ['#ffd23f', '#ff8c42', '#ffffff', '#8d99ae'],
-                    170, 420, 2.8);
-              sfxHitMetal();
+              if (bu.gatling) {
+                /* 18 hits/s would spam unreadable numbers: add them
+                   up and show one chunky total instead */
+                boss.dmgAgg += bu.damage;
+                boss.dmgAggX = bu.x; boss.dmgAggY = bu.y;
+                if (boss.dmgAgg >= 25) flushDamageFloater();
+                burst(bu.x, bu.y, 3, ['#ffd23f', '#ff8c42', '#ffffff'],
+                      150, 420, 2.4);
+                if (elapsed - boss.lastHitSfx > 0.07) {
+                  boss.lastHitSfx = elapsed; sfxHitMetal();
+                }
+              } else {
+                floater(bu.x, bu.y - 26, '-' + bu.damage, '#ffd23f', 17);
+                burst(bu.x, bu.y, 9, ['#ffd23f', '#ff8c42', '#ffffff', '#8d99ae'],
+                      170, 420, 2.8);
+                sfxHitMetal();
+              }
               var newPhase = bossPhaseFor(boss.damage);
               if (newPhase > boss.phase) {
                 boss.phase = newPhase;
@@ -4783,12 +4904,70 @@
 
         /* ---------- weapon shop ---------- */
         var weaponCards = {};
-        function drawGunShape(g, gun, x, y, scale, angle) {
+        function drawGunShape(g, gun, x, y, scale, angle, phase) {
           g.save();
           g.translate(x, y);
           g.rotate(angle || 0);
           g.scale(scale, scale);
           g.lineJoin = 'round';
+          if (gun.id === 'gatling') {
+            /* chunky rotary cannon: fat body, ammo drum underneath,
+               six barrels in a ring that rotates with `phase` */
+            var ph = phase || 0;
+            // barrels (behind the front ring): y offset + thickness
+            // follow each barrel's place in the rotating cluster
+            for (var bi = 0; bi < 6; bi++) {
+              var ba = ph + bi * Math.PI / 3;
+              var by = Math.sin(ba) * 6.2;
+              var thick = 2.1 + Math.cos(ba) * 0.9;
+              g.fillStyle = bi % 2 ? '#454f5e' : '#59667a';
+              g.fillRect(6, by - thick / 2, 38, thick);
+              g.fillStyle = 'rgba(255,255,255,0.28)';
+              g.fillRect(6, by - thick / 2, 38, 0.8);
+            }
+            // barrel support rings
+            g.strokeStyle = '#20262f'; g.lineWidth = 3;
+            g.beginPath(); g.ellipse(16, 0, 3.4, 9.4, 0, 0, Math.PI * 2); g.stroke();
+            g.beginPath(); g.ellipse(32, 0, 3.4, 9.4, 0, 0, Math.PI * 2); g.stroke();
+            // front ring + muzzle holes (rotate with the cluster)
+            g.fillStyle = '#20262f';
+            g.beginPath(); g.ellipse(45, 0, 4.6, 10.6, 0, 0, Math.PI * 2); g.fill();
+            g.strokeStyle = gun.accent; g.lineWidth = 1.6;
+            g.beginPath(); g.ellipse(45, 0, 4.6, 10.6, 0, 0, Math.PI * 2); g.stroke();
+            for (var mi = 0; mi < 6; mi++) {
+              var ma = ph + mi * Math.PI / 3;
+              g.fillStyle = '#0c0f14';
+              g.beginPath();
+              g.arc(45 + Math.cos(ma) * 2.2, Math.sin(ma) * 6.2, 1.9, 0, Math.PI * 2);
+              g.fill();
+            }
+            g.fillStyle = gun.accent;
+            g.beginPath(); g.arc(45, 0, 2.1, 0, Math.PI * 2); g.fill();
+            // fat receiver body
+            g.fillStyle = gun.color;
+            g.beginPath();
+            g.moveTo(-32, -6); g.lineTo(-24, -10); g.lineTo(8, -10);
+            g.lineTo(13, -5); g.lineTo(13, 6); g.lineTo(6, 10);
+            g.lineTo(-20, 10); g.lineTo(-30, 6); g.lineTo(-34, 0);
+            g.closePath(); g.fill();
+            g.strokeStyle = 'rgba(10,16,24,0.6)'; g.lineWidth = 1.6; g.stroke();
+            // gold top rail + carry handle + rear grip
+            g.fillStyle = gun.accent;
+            g.fillRect(-22, -13, 26, 3.4);
+            g.fillRect(-14, -17, 12, 4);
+            g.fillStyle = '#20262f';
+            g.fillRect(-27, 7, 7, 10);
+            // ammo drum underneath, belt dots showing
+            g.fillStyle = '#4a5d3a';
+            g.beginPath();
+            if (g.roundRect) g.roundRect(-13, 8, 24, 11, 3); else g.rect(-13, 8, 24, 11);
+            g.fill();
+            g.strokeStyle = 'rgba(10,16,24,0.55)'; g.lineWidth = 1.4; g.stroke();
+            g.fillStyle = '#ffd23f';
+            for (var di = 0; di < 4; di++) g.fillRect(-9 + di * 6, 11, 3, 5);
+            g.restore();
+            return;
+          }
           // stock + body + barrel, distinct per gun
           g.fillStyle = gun.color;
           g.beginPath();
@@ -4823,15 +5002,17 @@
           GUNS.forEach(function (gun) {
             var card = document.createElement('article');
             card.className = 'skin-card weapon-card';
-            var dmgPct = Math.round(gun.damage / 20 * 100);
-            var spdPct = Math.round(gun.rate / 9 * 100);
+            var dmgPct = Math.min(100, Math.round(gun.damage / 20 * 100));
+            var spdPct = Math.min(100, Math.round(gun.rate / 18 * 100));
+            var spdLabel = gun.rateMin
+              ? gun.rateMin + '\u2192' + gun.rate + '/s' : gun.rate + '/s';
             card.innerHTML =
               '<div class="skin-preview"><canvas role="img" aria-label="' + gun.name + ' preview"></canvas>' +
               '<span class="skin-badge"></span></div>' +
               '<div class="skin-body"><h3 class="skin-name">' + gun.name + '</h3>' +
               '<p class="stat-bars">DMG ' + gun.damage +
               '<span class="stat-bar"><i style="width:' + dmgPct + '%"></i></span><br>' +
-              'SPD ' + gun.rate + '/s' +
+              'SPD ' + spdLabel +
               '<span class="stat-bar"><i style="width:' + spdPct + '%"></i></span><br>' +
               'MAG ' + gun.mag + '</p>' +
               '<p class="skin-need"></p>' +
@@ -7812,7 +7993,24 @@
           spriteCache.ammo = c;
           return c;
         }
-        function gunSprite(id) {
+        var GATLING_FRAMES = 8; // one 60-degree barrel cycle
+        function gunSprite(id, frame) {
+          if (id === 'gatling') {
+            var f = ((frame || 0) % GATLING_FRAMES + GATLING_FRAMES) % GATLING_FRAMES;
+            var gkey = 'gun:gatling:' + f;
+            if (!spriteCache[gkey]) {
+              /* bake every rotation frame the first time (loading /
+                 boss prep), so the fight itself never bakes */
+              for (var gi = 0; gi < GATLING_FRAMES; gi++) {
+                var gc = makeCanvas(220, 90), gg = gc.getContext('2d');
+                gg.setTransform(2, 0, 0, 2, 0, 0);
+                drawGunShape(gg, gunById(id), 55, 24, 1.15, 0,
+                             gi / GATLING_FRAMES * Math.PI / 3);
+                spriteCache['gun:gatling:' + gi] = gc;
+              }
+            }
+            return spriteCache[gkey];
+          }
           var key = 'gun:' + id;
           if (spriteCache[key]) return spriteCache[key];
           var c = makeCanvas(220, 90), g = c.getContext('2d');
@@ -8051,7 +8249,7 @@
           g.fillStyle = grad; g.fillRect(0, 0, 170, 95);
           g.fillStyle = 'rgba(255,210,63,0.16)';
           g.beginPath(); g.ellipse(85, 50, 72, 30, 0, 0, Math.PI * 2); g.fill();
-          drawGunShape(g, gun, 85, 46, 1.55, -0.06);
+          drawGunShape(g, gun, 85, 46, 1.55, -0.06, 0.55);
           spriteCache[key] = c;
           return c;
         }
@@ -8123,7 +8321,9 @@
           heartSprite(true); heartSprite(false);
           for (var f = 0; f < 6; f++) explosionSprite(f);
           previewBackdropSprite(); heroBackdropSprite();
-          ['-6', '-11', '-20'].forEach(function (t) { floaterSprite(t, '#ffd23f', 17); });
+          ['-5', '-6', '-10', '-11', '-15', '-20', '-25'].forEach(function (t) {
+            floaterSprite(t, '#ffd23f', t === '-25' ? 20 : 17);
+          });
           floaterSprite('+30 AMMO', '#80ed99', 17);
           floaterSprite('NO AMMO!', '#ff5d73', 18);
           floaterSprite('CLOSE!', '#4cc9f0', 16);
@@ -8143,7 +8343,7 @@
           bombSprite(); ammoSprite();
           GUNS.forEach(function (gun) { gunSprite(gun.id); });
           prepareFxSprites();
-          bakeStats.bossSprites = 24 + 2 + GUNS.length;
+          bakeStats.bossSprites = 24 + 2 + GUNS.length + GATLING_FRAMES - 1;
         }
 
         function prepareCommonSprites() {
@@ -8194,7 +8394,7 @@
           }
           tasks.push(function () { bombSprite(); ammoSprite(); });
           GUNS.forEach(function (gun) { tasks.push(function () { gunSprite(gun.id); }); });
-          tasks.push(function () { prepareFxSprites(); bakeStats.bossSprites = 24 + 2 + GUNS.length; });
+          tasks.push(function () { prepareFxSprites(); bakeStats.bossSprites = 24 + 2 + GUNS.length + GATLING_FRAMES - 1; });
         }
 
         /* ---------- loading screen: bake everything up front ---------- */
@@ -8567,10 +8767,16 @@
             ctx.save();
             ctx.translate(gp3.x - Math.cos(gAng) * rec, gp3.y - Math.sin(gAng) * rec);
             ctx.rotate(gAng);
-            ctx.drawImage(gunSprite(equippedGun), -16, -12, 80, 33);
+            var gatFrame = Math.floor(boss.spinAngle / (Math.PI / 3) * GATLING_FRAMES);
+            ctx.drawImage(gunSprite(equippedGun, gatFrame), -16, -12, 80, 33);
             if (boss.muzzle > 0) {
-              ctx.globalAlpha = Math.min(1, boss.muzzle / 0.055);
-              ctx.drawImage(muzzleFlashSprite('player'), 22, -16, 56, 32);
+              if (equippedGun === 'gatling') {
+                ctx.globalAlpha = Math.min(1, boss.muzzle / 0.04);
+                ctx.drawImage(muzzleFlashSprite('player'), 46, -23, 88, 46);
+              } else {
+                ctx.globalAlpha = Math.min(1, boss.muzzle / 0.055);
+                ctx.drawImage(muzzleFlashSprite('player'), 22, -16, 56, 32);
+              }
             }
             ctx.restore();
             // tracers (pre-baked streak + head, rotated to velocity)
@@ -9184,7 +9390,9 @@
             unlocked: bossUnlocked,
             start: startBossGame,
             guns: GUNS.map(function (g) {
-              return { id: g.id, name: g.name, price: g.price, damage: g.damage, rate: g.rate, mag: g.mag };
+              return { id: g.id, name: g.name, price: g.price, damage: g.damage,
+                       rate: g.rate, rateMin: g.rateMin || g.rate, mag: g.mag,
+                       reload: g.reload };
             }),
             info: function () {
               return {
@@ -9206,7 +9414,10 @@
                   return { x: b.x, y: b.y, vx: b.vx, vy: b.vy, lane: b.lane,
                            laneY: b.laneY };
                 }),
-                shots: boss ? boss.shots : 0, hits: boss ? boss.hits : 0
+                shots: boss ? boss.shots : 0, hits: boss ? boss.hits : 0,
+                spin: boss ? boss.spin : 0,
+                fireRate: boss ? currentGunRate(gunById(equippedGun)) : 0,
+                dmgAgg: boss ? boss.dmgAgg : 0
               };
             },
             setShootHeld: function (v) { shootHeld = !!v; },
