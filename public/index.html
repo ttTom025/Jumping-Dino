@@ -1497,6 +1497,35 @@
       .loading-fill { height: 100%; width: 0%; border-radius: 999px;
         background: linear-gradient(90deg,#ffd23f,#ff8c42); transition: width .18s ease; }
       .loading-label { margin-top: 12px; font-weight: 800; color:#173a2e; font-size: 17px; }
+      /* ----- portrait phones: FEVER showing, bigger -----
+         Vertical phone play shrinks the slim landscape pill to
+         ~10px text, too small to read at a glance. In portrait
+         only, the FEVER / FEVER-down / SHIELD banner roughly
+         doubles (text, flames, progress track, glow) while
+         staying a single pill pinned to the top edge, clear of
+         the runner and obstacles. Landscape (iPad/computer)
+         rules above are untouched. */
+      @media (orientation: portrait) and (max-width: 760px) {
+        .fever-banner {
+          /* below the location/coin/score row so the bigger pill
+             never covers them; portrait sky has room to spare */
+          top: calc(92px + env(safe-area-inset-top, 0px));
+          min-width: min(200px, 64vw);
+          padding: 9px 24px 16px;
+          border-width: 2px;
+          box-shadow: 0 6px 22px rgba(217, 54, 54, 0.55),
+                      0 0 26px rgba(255, 140, 42, 0.55),
+                      inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        }
+        .fever-banner.cooling {
+          box-shadow: 0 6px 18px rgba(40, 55, 75, 0.45),
+                      0 0 20px rgba(255, 210, 63, 0.40);
+        }
+        .fever-title { font-size: 21px; gap: 8px; letter-spacing: 0.14em; }
+        .fever-title svg { width: 20px; height: 20px; }
+        .fever-track { left: 20px; right: 20px; bottom: 6px; height: 6px; border-radius: 3px; }
+        .fever-fill { border-radius: 3px; }
+      }
 </style>
   </head>
   <body>
@@ -1837,6 +1866,7 @@
         /* ---------- world geometry (logical units, height fixed) ---------- */
         var H = 300;               // logical height
         var W = 900;               // logical width, set on resize
+        var isPortrait = false;    // vertical phone world (set on resize)
         var GROUND_Y = 248;        // y of the ground line
         var DINO_X = 56;
 
@@ -8908,43 +8938,57 @@
             ctx.fill();
           }
 
-          // Fever meter + star count
+          // Fever meter + star count. Portrait phones get a much
+          // bigger meter (the logical world is scaled down to fit
+          // the narrow screen, so landscape sizes read tiny);
+          // landscape sizes/positions are exactly as before.
           var feverFrac = feverTime > 0 ? Math.min(1, feverTime / 6)
                         : (feverGrace > 0 ? feverGrace / FEVER_GRACE : fever / 100);
-          var meterY = 60;
+          var feverW = isPortrait ? Math.max(pillW, 232) : pillW;
+          var feverX = W - 14 - feverW;
+          var meterY = isPortrait ? 190 : 60; // portrait: below the big banner
+          var meterH = isPortrait ? 28 : 15;
           ctx.fillStyle = 'rgba(13,24,38,0.48)';
           ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(W - 14 - pillW, meterY, pillW, 15, 7.5);
-          else ctx.rect(W - 14 - pillW, meterY, pillW, 15);
+          if (ctx.roundRect) ctx.roundRect(feverX, meterY, feverW, meterH, meterH / 2);
+          else ctx.rect(feverX, meterY, feverW, meterH);
           ctx.fill();
           ctx.strokeStyle = (feverTime > 0 || feverGrace > 0) ? 'rgba(255,210,63,0.85)' : 'rgba(255,255,255,0.26)';
-          ctx.lineWidth = 1;
+          ctx.lineWidth = isPortrait ? 2 : 1;
           ctx.stroke();
           if (feverFrac > 0.01) {
-            var fgradKey = Math.round(W) + '|' + Math.round(pillW);
+            var fgradKey = Math.round(W) + '|' + Math.round(feverW);
             var fgrad = feverGradCache[fgradKey];
             if (!fgrad) {
-              fgrad = ctx.createLinearGradient(W - 14 - pillW, 0, W - 14, 0);
+              fgrad = ctx.createLinearGradient(feverX, 0, W - 14, 0);
               fgrad.addColorStop(0, '#ffd23f');
               fgrad.addColorStop(1, '#ff5d3f');
               feverGradCache = {}; feverGradCache[fgradKey] = fgrad;
             }
+            var fillInset = isPortrait ? 3 : 2;
+            var fillH = meterH - fillInset * 2;
             ctx.fillStyle = fgrad;
             ctx.beginPath();
-            if (ctx.roundRect) ctx.roundRect(W - 12 - pillW, meterY + 2, Math.max(8, (pillW - 4) * feverFrac), 11, 5.5);
-            else ctx.rect(W - 12 - pillW, meterY + 2, (pillW - 4) * feverFrac, 11);
+            if (ctx.roundRect) ctx.roundRect(feverX + fillInset, meterY + fillInset,
+              Math.max(8, (feverW - fillInset * 2) * feverFrac), fillH, fillH / 2);
+            else ctx.rect(feverX + fillInset, meterY + fillInset,
+              (feverW - fillInset * 2) * feverFrac, fillH);
             ctx.fill();
           }
-          ctx.font = '800 10.5px ui-monospace, Menlo, Consolas, monospace';
+          ctx.font = isPortrait
+            ? '800 17px ui-monospace, Menlo, Consolas, monospace'
+            : '800 10.5px ui-monospace, Menlo, Consolas, monospace';
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
           ctx.fillStyle = '#ffffff';
           var feverLabel = feverTime > 0
             ? (Math.floor(elapsed * 5) % 2 === 0 ? 'FEVER!' : 'SMASH!')
             : (feverGrace > 0 ? 'SHIELD' : 'FEVER');
-          ctx.fillText(feverLabel, W - 6 - pillW, meterY + 8);
+          ctx.fillText(feverLabel, feverX + (isPortrait ? 14 : 8),
+                       meterY + (isPortrait ? 14 : 8));
           ctx.textAlign = 'right';
-          ctx.fillText('\u2605 ' + starCount, W - 22, meterY + 8);
+          ctx.fillText('\u2605 ' + starCount, W - (isPortrait ? 26 : 22),
+                       meterY + (isPortrait ? 14 : 8));
 
           // combo indicator
           if (combo >= 2 && comboTimer > 0) {
@@ -8955,9 +8999,10 @@
             ctx.lineWidth = 4;
             ctx.strokeStyle = 'rgba(15,23,42,0.65)';
             var comboText = 'COMBO x' + combo;
-            ctx.strokeText(comboText, W - 16, meterY + 30);
+            var comboY = meterY + (isPortrait ? 48 : 30);
+            ctx.strokeText(comboText, W - 16, comboY);
             ctx.fillStyle = '#4cc9f0';
-            ctx.fillText(comboText, W - 16, meterY + 30);
+            ctx.fillText(comboText, W - 16, comboY);
             ctx.restore();
           }
 
@@ -9042,6 +9087,7 @@
           if (canvas.width !== cw) canvas.width = cw;
           if (canvas.height !== ch) canvas.height = ch;
           var aspect = rect.width / rect.height;
+          isPortrait = aspect < 1.15;
           if (aspect >= 1.15) {
             H = 300;
             W = Math.max(420, Math.min(960, H * aspect));
