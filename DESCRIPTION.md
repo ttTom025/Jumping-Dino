@@ -1,7 +1,7 @@
 # 🦖 Jumping Dino — Dino World Run
 
 **Warning: this dinosaur has absolutely no chill.** 😤🦖
-He was supposed to go extinct 66 million years ago. Instead, he runs around the whole world, jumps over everything, breathes fire — and at **3000 points** he picks up a **GATLING GUN** and fights a helicopter. 🚁💥 Think you can keep up? He doesn't think so. Prove him wrong. 👇
+He was supposed to go extinct 66 million years ago. Instead, he runs around the whole world, jumps over everything, breathes fire — and at **3000 points** he picks up a **GATLING GUN** and fights an armoured car, a helicopter and a military ship. 🚗🚁🚢💥 Think you can keep up? He doesn't think so. Prove him wrong. 👇
 
 ## 🎮 What is Jumping Dino?
 
@@ -11,10 +11,12 @@ Sprint through the **Sahara Desert** 🏜️, past the **Pyramids of Giza**, und
 
 ## ✨ Special Features
 
-- 🚁 **HELICOPTER BOSS MODE** — reach a best score of **3000** to unlock it! The helicopter hovers low and shoots bombs straight at you: **jump** the low ones, **duck** the middle ones, **stay down** for the high ones — and watch the red aim line! It never dies, and the more damage you deal, the faster and smarter it fights. How much DAMAGE can you deal before your 3 hearts run out? ❤️❤️❤️
-- 💥 **CRITS, COMBOS & HEART HEALS** — every hit pops a damage number that flies off the helicopter (bigger damage, BIGGER number!), lucky hits go **CRIT** for double damage, non-stop hits build a 🔥 combo for bonus coins, and floating ❤️ hearts heal you mid-fight — grab one before the bombs get you!
+- ⚔️ **3 BOSS LEVELS** — reach a best score of **3000** to unlock Boss mode! **Lv1 🚗 Armoured Car (3000 HP)**, then **Lv2 🚁 Helicopter (7500 HP)**, then the extremely hard **Lv3 🚢 Military Ship (20000 HP)** with super-fast multi-lane shell volleys! They shoot bombs straight at you: **jump** the low ones, **duck** the middle ones, **stay down** for the high ones — and watch the red aim line! Drain the HP bar to watch the vehicle crash, spin down or sink in a huge explosion and WIN! 🏆 Beat a level to unlock the next.
+- 🏆 **ONE BOSS RANKING, WEIGHTED POINTS** — higher level = damage worth more! Car damage ×1 (max 3,000 pts), Helicopter ×2 (max 15,000 pts), Ship ×4 (max 80,000 pts). Brave players who fight the ship climb the ranking fastest!
+- 🔥 **FIRE BREATH IN BOSS MODE** — press **F** (or the 🔥 button) to breathe fire for 3 seconds and **burn every enemy bomb mid-air** before it reaches you!
+- 💥 **CRITS, COMBOS & HEART HEALS** — every hit pops a damage number that flies off the enemy vehicle (bigger damage, BIGGER number!), lucky hits go **CRIT** for double damage, non-stop hits build a 🔥 combo for bonus coins, and floating ❤️ hearts heal you mid-fight — grab one before the bombs get you!
 - 🔫 **4 GUNS** — free **MP5**, **M416** (600🪙), **AK-47** (900🪙)… or save up **1500🪙** for the mighty **GATLING GUN** 🔥 Hold fire and its barrels spin up faster and faster into a ridiculous 18-shots-per-second bullet hose!
-- 🏆 **TWO global rankings** — best **RUN** score AND best **BOSS** damage. Two crowns, one dino. Can you reach #1 in both? 👑👑
+- 🏆 **TWO global rankings** — best **RUN** score AND best **BOSS** points (all 3 levels, weighted ×1/×2/×4). Two crowns, one dino. Can you reach #1 in both? 👑👑
 - 🌍 **Travel the world** — 8 destinations in one endless run, the background changes as you run
 - 🐘 **8 animals, 32 skins!** Play as a Dinosaur, Cat, Dog, Capybara, Panda, Lion, Tiger or Elephant — every animal has 4 outfits: ninja cat, pirate dog, astronaut capybara, dragon-warrior panda, royal lion, ninja tiger, royal elephant and more
 - 🔥 **FIRE BREATH** — burn everything in your path for 3 seconds
@@ -30,7 +32,7 @@ Sprint through the **Sahara Desert** 🏜️, past the **Pyramids of Giza**, und
 **On phone:** tap the on-screen buttons
 - ⬆️ **Jump** — tap (tap again in the air for a double-jump flip!)
 - ⬇️ **Duck / slam down** — dodge birds and bombs, or smash into the ground
-- 🔥 **Fire** — breathe fire and destroy obstacles
+- 🔥 **Fire** — breathe fire, destroy obstacles, and burn boss bombs mid-air
 - 🔫 **Shoot** (Boss mode) — hold the gun button and let the Gatling spin!
 
 **On computer:**
@@ -40,7 +42,7 @@ Sprint through the **Sahara Desert** 🏜️, past the **Pyramids of Giza**, und
 - **J** — shoot (Boss mode)
 - **P** — pause
 
-Collect ⭐ stars to charge FEVER mode, skim past obstacles for near-miss bonuses, and whatever you do… don't kiss the cactus. 🌵💀 In Boss mode the stars become ammo boxes and ❤️ hearts float by to heal you — grab them, keep firing, build that combo, and don't let the helicopter win!
+Collect ⭐ stars to charge FEVER mode, skim past obstacles for near-miss bonuses, and whatever you do… don't kiss the cactus. 🌵💀 In Boss mode the stars become ammo boxes and ❤️ hearts float by to heal you — grab them, keep firing, build that combo, burn the bombs with your fire breath, and sink that ship!
 
 ## ▶️ Play Now — Free!
 
@@ -48,4 +50,4 @@ Collect ⭐ stars to charge FEVER mode, skim past obstacles for near-miss bonuse
 
 Works on phone and computer. One more run. You know you want to. 😏
 
-#JumpingDino #DinoGame #EndlessRunner #BrowserGame #WebGame #FreeGame #HTML5Game #DinosaurGame #ChromeDino #RunnerGame #CasualGame #IndieGame #PlayOnline #MobileGame #Capybara #Panda #CatGame #Lion #Tiger #Elephant #HighScore #Leaderboard #BossFight #HelicopterBoss #GatlingGun
+#JumpingDino #DinoGame #EndlessRunner #BrowserGame #WebGame #FreeGame #HTML5Game #DinosaurGame #ChromeDino #RunnerGame #CasualGame #IndieGame #PlayOnline #MobileGame #Capybara #Panda #CatGame #Lion #Tiger #Elephant #HighScore #Leaderboard #BossFight #HelicopterBoss #BossLevels #Warship #GatlingGun
