@@ -17,7 +17,7 @@ Run through the **Sahara Desert** 🏜️, past the **Pyramids of Giza**, under 
 - 👕 **Skins & outfits** — every animal has 4 skins. Earn coins and dress your runner up: a ninja cat, a pirate dog, an astronaut capybara, a dragon-warrior panda, a royal lion, a ninja tiger, a royal elephant and more
 - 🔥 **FIRE BREATH** — press the fire button and burn everything in your path for 3 seconds
 - ⭐ **FEVER MODE** — collect stars, go super fast, score double and smash straight through obstacles
-- 🏆 **Global ranking** — your best score competes against every player in the world. Can you reach #1?
+- 🏆 **Two global rankings** — best RUN score AND best BOSS damage. Two crowns, one dino. Can you reach #1 in both? 👑👑
 - 🎉 **New-best celebration** — beat your record and get a confetti party page you can share or save as an image to show off to your friends
 - 💥 **Ground-breaking landings** — land hard and the screen shakes, the ground cracks like breaking stone, and your phone vibrates
 - 🪙 **Coins for everything** — the higher your score, the more coins you earn to unlock new animals and skins

@@ -29,7 +29,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'displayName', 'bestScore', 'coins',
           'unlockedAnimals', 'unlockedSkins',
-          'selectedAnimal', 'selectedSkin', 'updatedAt'
+          'selectedAnimal', 'selectedSkin', 'updatedAt',
+          'bossBest'
         ])
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() >= 1
@@ -48,6 +49,12 @@ service cloud.firestore {
         && request.resource.data.selectedAnimal.size() <= 20
         && request.resource.data.selectedSkin is string
         && request.resource.data.selectedSkin.size() <= 40
+        // Optional boss-mode best damage (boss ranking). Absent
+        // until the player first damages the helicopter.
+        && (!('bossBest' in request.resource.data)
+          || (request.resource.data.bossBest is int
+            && request.resource.data.bossBest >= 0
+            && request.resource.data.bossBest <= 1000000))
         && request.resource.data.updatedAt == request.time;
 
       allow delete: if false;

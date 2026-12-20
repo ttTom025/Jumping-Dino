@@ -1032,6 +1032,20 @@
       .skin-need:empty { display: none; }
       .skin-btn { min-height: 48px; font-size: 16px; }
       .rank-summary:empty { display: none; }
+      .rank-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 14px; }
+      .rank-tab {
+        min-height: 52px; border-radius: 16px; cursor: pointer;
+        border: 3px solid rgba(46,58,68,0.22); border-bottom-width: 6px;
+        background: rgba(255,255,255,0.75); color: #42505c;
+        font: inherit; font-size: 19px; font-weight: 900;
+        transition: transform 0.1s ease, background 0.12s ease, color 0.12s ease;
+      }
+      .rank-tab:active { transform: translateY(3px); border-bottom-width: 3px; }
+      .rank-tab[aria-selected="true"] {
+        background: linear-gradient(180deg, #ffb03a, #ff7a1a); color: #fff;
+        border-color: rgba(122,58,0,0.45); text-shadow: 0 1px 2px rgba(90,40,0,0.45);
+      }
+      .rank-tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
       .rank-row { padding: 10px 14px 10px 10px; }
       .wardrobe-msg:empty { display: none; }
       .tool-btn { min-height: 44px; }
@@ -1581,7 +1595,7 @@
             <div class="menu-stats">
               <span class="stat-pill"><svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#9a6200" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#9a6200" stroke-width="1.6"/></svg><span id="menuCoins">0</span></span>
               <span class="stat-pill"><span class="stat-label">Best</span><span id="menuBest">—</span></span>
-              <span class="stat-pill"><span aria-hidden="true">🏆</span><span id="menuRank">—</span></span>
+              <span class="stat-pill"><span id="menuRankIcon" aria-hidden="true">🏆</span><span id="menuRank">—</span></span>
             </div>
             <div class="player-row">
               <input id="playerName" type="text" placeholder="Your name" maxlength="16"
@@ -1652,6 +1666,10 @@
             <div class="ranking-head">
               <h3>🏆 Ranking</h3>
               <button class="panel-close" id="rankingCloseBtn" type="button" aria-label="Close ranking">✕</button>
+            </div>
+            <div class="rank-tabs" role="tablist" aria-label="Ranking type">
+              <button class="rank-tab" id="rankTabRun" type="button" role="tab" aria-selected="true">🏆 Run</button>
+              <button class="rank-tab" id="rankTabBoss" type="button" role="tab" aria-selected="false">🚁 Boss</button>
             </div>
             <p class="rank-summary" id="rankSummary" aria-live="polite"></p>
             <ol class="rank-list" id="rankList"></ol>
@@ -1786,7 +1804,7 @@
           weaponPanel.hidden = which !== 'weapons';
           if (which === 'shop') { drawSkinPreviews(); drawAnimalPreviews(); }
           if (which === 'weapons') { buildWeapons(); updateWeaponUI(); drawWeaponPreviews(); }
-          if (which === 'ranking') renderLeaderboard();
+          if (which === 'ranking') { rankingTab = lastPlayedMode || 'run'; renderLeaderboard(); }
           var closeBtn = document.getElementById(which === 'shop' ? 'shopCloseBtn'
             : which === 'weapons' ? 'weaponCloseBtn' : 'rankingCloseBtn');
           if (closeBtn) { try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); } }
@@ -2197,11 +2215,13 @@
         var equippedSkin = 'classic'; // skin of the equipped animal (drawing state)
 
         /* ---------- helicopter boss: guns (local save) ----------
-           Gun ownership / equipped gun / boss best damage live in
-           localStorage keyed by uid (or name): the Firestore profile
-           schema is fixed by security rules, so adding fields there
-           would break saves. Coins spent/earned still save through
-           the existing profile. MP5 is the free starter gun so boss
+           Gun ownership / equipped gun live in localStorage keyed
+           by uid (or name). Boss best damage also lives there as a
+           local cache, but now syncs to the cloud profile's
+           bossBest field for the boss ranking (max of the two
+           wins, so an old local best migrates up). Coins
+           spent/earned save through the existing profile. MP5 is
+           the free starter gun so boss
            mode is playable the moment it unlocks. */
         var BOSS_UNLOCK_SCORE = 3000;
         var GUNS = [
@@ -2258,7 +2278,10 @@
           var btn = document.getElementById('bossBtn');
           if (btn) {
             var unlocked = bossUnlocked();
-            btn.textContent = unlocked ? '\uD83D\uDE81 BOSS' : '\uD83D\uDE81 BOSS \uD83D\uDD12' + BOSS_UNLOCK_SCORE;
+            var bRank = unlocked && typeof bossLeaderboard !== 'undefined' ? bossRankOfMe() : 0;
+            btn.textContent = unlocked
+              ? '\uD83D\uDE81 BOSS' + (bRank > 0 ? ' #' + bRank : '')
+              : '\uD83D\uDE81 BOSS \uD83D\uDD12' + BOSS_UNLOCK_SCORE;
             btn.classList.toggle('locked', !unlocked);
             btn.disabled = !currentPlayerName();
             btn.setAttribute('aria-label', unlocked ? 'Play helicopter boss mode'
@@ -2299,10 +2322,15 @@
            `leaderboard` from Firestore (players ordered by bestScore,
            top 50, realtime) and persists wallet/unlocks/best score
            to players/{uid}. Entry key is the player's uid. */
-        var leaderboard = []; // { name, key(uid), score, animalName, skinName }
+        var leaderboard = []; // { name, key(uid), score, bossBest, animalName, skinName }
+        var bossLeaderboard = []; // same shape; score = best boss damage
         var myUid = '';
         var rankingState = 'loading'; // loading | ready | error
         var rankingErrorMsg = '';
+        var bossRankingState = 'loading';
+        var bossRankingErrorMsg = '';
+        var rankingTab = 'run'; // 'run' | 'boss'
+        var lastPlayedMode = 'run'; // ranking opens on the mode last played
         var onlineHooks = { onNameEntered: null, onStateChanged: null, entered: false };
         function notifyOnline(reason, urgent) {
           if (onlineHooks.onStateChanged) {
@@ -2405,11 +2433,40 @@
             catch (e) { firstStart.focus(); }
           }
         }
-        function rankOfKey(key) {
-          for (var i = 0; i < leaderboard.length; i++) {
-            if (leaderboard[i].key === key) return i + 1;
+        function rankOfKey(key, list) {
+          list = list || leaderboard;
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].key === key) return i + 1;
           }
           return 0;
+        }
+        function bossRankOfMe() { return rankOfKey(myUid || 'me', bossLeaderboard); }
+        /* Optimistically fold my boss best into the boss ranking so
+           results/menu show the new rank before Firestore echoes. */
+        function recordBossBestLocal() {
+          var key = myUid || 'me';
+          var entry = null;
+          for (var i = 0; i < bossLeaderboard.length; i++) {
+            if (bossLeaderboard[i].key === key) entry = bossLeaderboard[i];
+          }
+          if (bossBestDamage > 0) {
+            if (!entry) {
+              entry = { name: currentPlayerName() || 'Runner', key: key,
+                        score: bossBestDamage,
+                        animalName: animalById(equippedAnimal).name,
+                        skinName: skinById(equippedSkin).name };
+              bossLeaderboard.push(entry);
+            } else if (bossBestDamage > entry.score) {
+              entry.score = bossBestDamage;
+            }
+            bossLeaderboard.sort(function (a, b) {
+              return b.score - a.score || (a.name < b.name ? -1 : 1);
+            });
+            if (bossLeaderboard.length > 50) bossLeaderboard.length = 50;
+          }
+          for (var j = 0; j < leaderboard.length; j++) {
+            if (leaderboard[j].key === key) leaderboard[j].bossBest = bossBestDamage;
+          }
         }
         /* Record the finished run under the current player name,
            keeping only that name's best score. Returns the rank info
@@ -2430,7 +2487,7 @@
             if (leaderboard[i].key === key) entry = leaderboard[i];
           }
           if (!entry) {
-            entry = { name: name, key: key, score: hiScore,
+            entry = { name: name, key: key, score: hiScore, bossBest: bossBestDamage,
                       animalName: animalById(equippedAnimal).name,
                       skinName: skinById(equippedSkin).name };
             leaderboard.push(entry);
@@ -2454,11 +2511,28 @@
                    improved: runScore > prevBest };
         }
         function renderLeaderboard() {
+          var isBoss = rankingTab === 'boss';
+          var list = isBoss ? bossLeaderboard : leaderboard;
+          var stateNow = isBoss ? bossRankingState : rankingState;
+          var errorNow = isBoss ? bossRankingErrorMsg : rankingErrorMsg;
           var myKey = myUid || 'me';
-          var myRank = rankOfKey(myKey);
-          menuRankEl.textContent = myRank > 0
-            ? '#' + myRank + (leaderboard.length >= 50 ? ' · top 50' : '/' + leaderboard.length)
-            : (hiScore > 0 && leaderboard.length >= 50 ? '50+' : '\u2014');
+          var myRank = rankOfKey(myKey, list);
+          var myBest = isBoss ? bossBestDamage : hiScore;
+          var tabRun = document.getElementById('rankTabRun');
+          var tabBoss = document.getElementById('rankTabBoss');
+          if (tabRun) tabRun.setAttribute('aria-selected', String(!isBoss));
+          if (tabBoss) tabBoss.setAttribute('aria-selected', String(isBoss));
+          /* Menu pill follows the mode last played (boss context
+             shows the boss rank, otherwise the run rank). */
+          var pillBoss = lastPlayedMode === 'boss';
+          var pillList = pillBoss ? bossLeaderboard : leaderboard;
+          var pillRank = rankOfKey(myKey, pillList);
+          if (typeof updateBossMenu === 'function' && !menuScreen.hidden) updateBossMenu();
+          var pillIcon = document.getElementById('menuRankIcon');
+          if (pillIcon) pillIcon.textContent = pillBoss ? '\uD83D\uDE81' : '\uD83C\uDFC6';
+          menuRankEl.textContent = pillRank > 0
+            ? '#' + pillRank + (pillList.length >= 50 ? ' · top 50' : '/' + pillList.length)
+            : ((pillBoss ? bossBestDamage : hiScore) > 0 && pillList.length >= 50 ? '50+' : '\u2014');
           rankListEl.innerHTML = '';
           function noteRow(text) {
             var li = document.createElement('li');
@@ -2466,18 +2540,18 @@
             li.textContent = text;
             rankListEl.appendChild(li);
           }
-          if (rankingState === 'loading' && !leaderboard.length) {
+          if (stateNow === 'loading' && !list.length) {
             noteRow('Loading\u2026');
             rankSummaryEl.textContent = '';
             return;
           }
-          if (rankingState === 'error' && !leaderboard.length) {
-            noteRow(rankingErrorMsg || 'No connection.');
+          if (stateNow === 'error' && !list.length) {
+            noteRow(errorNow || 'No connection.');
             rankSummaryEl.textContent = '';
             return;
           }
-          if (!leaderboard.length) {
-            noteRow('No scores yet');
+          if (!list.length) {
+            noteRow(isBoss ? '\uD83D\uDE81 No damage yet \u2014 be first!' : 'No scores yet');
             rankSummaryEl.textContent = '';
             return;
           }
@@ -2507,31 +2581,32 @@
             who.appendChild(meta);
             var scoreEl = document.createElement('span');
             scoreEl.className = 'rank-score';
-            scoreEl.textContent = pad(entry.score);
+            scoreEl.textContent = pad(entry.score) + (isBoss ? ' DMG' : '');
             row.appendChild(badge);
             row.appendChild(who);
             row.appendChild(scoreEl);
             rankListEl.appendChild(row);
           }
-          var shown = Math.min(leaderboard.length, 10);
-          for (var i = 0; i < shown; i++) addRow(leaderboard[i], i);
+          var shown = Math.min(list.length, 10);
+          for (var i = 0; i < shown; i++) addRow(list[i], i);
           if (myRank > shown) {
             var gap = document.createElement('li');
             gap.className = 'rank-gap';
             gap.textContent = '\u22ef';
             rankListEl.appendChild(gap);
-            addRow(leaderboard[myRank - 1], myRank - 1);
+            addRow(list[myRank - 1], myRank - 1);
           }
           if (!myRank) {
-            rankSummaryEl.textContent = '';
+            rankSummaryEl.textContent = myBest > 0 && list.length >= 50
+              ? (isBoss ? '\uD83D\uDE81 50+' : '50+') : '';
           } else if (myRank === 1) {
             rankSummaryEl.textContent = '\uD83D\uDC51 #1';
           } else {
-            var above = leaderboard[myRank - 2];
-            var mine = leaderboard[myRank - 1];
-            var pointsNeeded = above.score - mine.score + 1;
-            rankSummaryEl.textContent = '#' + myRank + ' \u00b7 +' + pointsNeeded +
-              ' to pass ' + above.name;
+            var above = list[myRank - 2];
+            var mine = list[myRank - 1];
+            var needed = above.score - mine.score + 1;
+            rankSummaryEl.textContent = '#' + myRank + ' \u00b7 +' + needed +
+              (isBoss ? ' DMG' : '') + ' to pass ' + above.name;
           }
         }
         function pendingCoins() {
@@ -3184,6 +3259,7 @@
           if (!requireName()) return false; // write your name first
           if (!onlineHooks.entered) return false; // then choose Google or guest
           gameMode = 'normal';
+          lastPlayedMode = 'run';
           gameScreen.classList.remove('boss-mode');
           document.getElementById('bossResults').hidden = true;
           closePanels();
@@ -3219,6 +3295,7 @@
           try { ensureAudio(); if (audioCtx) ensureNoiseBuffer(); } catch (e) {}
           reset();
           gameMode = 'boss';
+          lastPlayedMode = 'boss';
           bossCoinsBanked = false;
           var gun = gunById(equippedGun);
           boss = {
@@ -3257,6 +3334,7 @@
           bossCoinsBanked = true;
           if (boss.damage > bossBestDamage) bossBestDamage = Math.floor(boss.damage);
           saveBossLocal();
+          recordBossBestLocal();
           updateWalletUI();
           notifyOnline('coins', true);
           return amt;
@@ -3277,9 +3355,12 @@
           burst(DINO_X + 28, GROUND_Y - dino.y - 26, 22,
                 ['#ff5d73', '#ffd23f', '#ff8c42', '#ffffff'], 250, 520, 3.6);
           document.getElementById('bossDamageScore').textContent = Math.floor(boss.damage);
+          var bossRank = bossRankOfMe();
           document.getElementById('bossResultsMeta').textContent =
             (boss.damage > prevBest && prevBest > 0 ? '🎉 New best! · ' : '') +
-            'Best ' + bossBestDamage + ' · +' + banked + ' 🪙';
+            'Best ' + bossBestDamage +
+            (bossRank > 0 ? ' · 🚁 #' + bossRank : '') +
+            ' · +' + banked + ' 🪙';
           document.getElementById('bossResults').hidden = false;
           updateBossMenu();
         }
@@ -3325,7 +3406,9 @@
           var bankedTotal = banked > 0 ? banked : lastBankedCoins;
           var message = bankedTotal > 0 ? '+' + bankedTotal + ' \uD83E\uDE99' : undefined;
           if (wasBoss && boss) {
+            var qRank = bossRankOfMe();
             message = '🚁 ' + Math.floor(boss.damage) + ' DMG' +
+              (qRank > 0 ? ' · #' + qRank : '') +
               (message ? ' · ' + message : '');
           }
           if (rankInfo) {
@@ -8977,6 +9060,12 @@
         document.getElementById('rankingCloseBtn').addEventListener('click', function () {
           ensureAudio(); closePanels();
         });
+        document.getElementById('rankTabRun').addEventListener('click', function () {
+          ensureAudio(); rankingTab = 'run'; renderLeaderboard();
+        });
+        document.getElementById('rankTabBoss').addEventListener('click', function () {
+          ensureAudio(); rankingTab = 'boss'; renderLeaderboard();
+        });
         document.getElementById('menuSoundBtn').addEventListener('click', function () {
           soundBtn.click();
         });
@@ -9006,6 +9095,7 @@
             return {
               displayName: currentPlayerName(),
               bestScore: hiScore,
+              bossBest: bossBestDamage,
               coins: walletCoins,
               unlockedAnimals: ANIMALS.filter(function (a) { return ownedAnimals[a.id]; })
                 .map(function (a) { return a.id; }),
@@ -9042,6 +9132,13 @@
             playerNameInput.value = p.displayName;
             gateNameInput.value = p.displayName;
             loadBossLocal(true);
+            /* Boss best: cloud vs local cache, max wins. A higher
+               local best migrates up to the cloud profile. */
+            var cloudBossBest = Math.max(0, Math.floor(Number(p.bossBest) || 0));
+            if (cloudBossBest > bossBestDamage) bossBestDamage = cloudBossBest;
+            saveBossLocal();
+            recordBossBestLocal();
+            if (bossBestDamage > cloudBossBest) notifyOnline('boss-best', true);
             refreshNameGate();
             refreshStartButtons();
             buildWardrobe();
@@ -9057,9 +9154,21 @@
             rankingErrorMsg = '';
             renderLeaderboard();
           },
-          setRankingState: function (stateName, msg) {
-            rankingState = stateName;
-            rankingErrorMsg = msg || '';
+          setBossLeaderboard: function (entries, uid) {
+            bossLeaderboard = entries;
+            if (uid) myUid = uid;
+            bossRankingState = 'ready';
+            bossRankingErrorMsg = '';
+            renderLeaderboard();
+          },
+          setRankingState: function (stateName, msg, which) {
+            if (which === 'boss') {
+              bossRankingState = stateName;
+              bossRankingErrorMsg = msg || '';
+            } else {
+              rankingState = stateName;
+              rankingErrorMsg = msg || '';
+            }
             renderLeaderboard();
           },
           setUid: function (uid) { myUid = uid || ''; loadBossLocal(true); updateBossMenu(); },
@@ -9080,7 +9189,7 @@
             info: function () {
               return {
                 mode: gameMode, state: state, unlocked: bossUnlocked(),
-                bestScore: hiScore, bestDamage: bossBestDamage,
+                bestScore: hiScore, bestDamage: bossBestDamage, bossRank: bossRankOfMe(),
                 ownedGuns: GUNS.filter(function (g) { return ownedGuns[g.id]; })
                   .map(function (g) { return g.id; }),
                 equippedGun: equippedGun,
@@ -9196,6 +9305,7 @@
       let forceAccountPicker = false;
       let gateEdited = false;
       let rankingUnsub = null;
+      let bossRankingUnsub = null;
 
       const cleanName = (n) => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 24);
       const clampInt = (v, max) => {
@@ -9342,7 +9452,7 @@
             : game.skins.find(s => s.animal === a.id && s.price === 0).id;
         }
         equippedSkins[selectedAnimal] = selectedSkin;
-        return {
+        const profile = {
           displayName: cleanName(enteredName || p.displayName) || 'Runner',
           bestScore: clampInt(p.bestScore, 1000000),
           coins: clampInt(p.coins, 1000000),
@@ -9350,12 +9460,17 @@
           unlockedSkins: unlockedSkins.slice(0, 40),
           selectedAnimal, selectedSkin, equippedSkins
         };
+        // Optional: only carried/written when > 0, so profiles
+        // without boss damage keep the exact old shape.
+        const bossBest = clampInt(p.bossBest, 1000000);
+        if (bossBest > 0) profile.bossBest = bossBest;
+        return profile;
       }
 
       function snapshotForSave() {
         const s = game.getState();
         const p = sanitizeProfile(s, s.displayName || pendingName);
-        return {
+        const docData = {
           // Only the claimed name is ever saved; a rename still being
           // checked (or rejected) must not leak into the profile.
           displayName: claimedDisplayName || p.displayName,
@@ -9367,6 +9482,8 @@
           selectedSkin: p.selectedSkin,
           updatedAt: serverTimestamp()
         };
+        if (p.bossBest > 0) docData.bossBest = p.bossBest;
+        return docData;
       }
 
       /* ---------- sync status + save queue ---------- */
@@ -9446,37 +9563,51 @@
         scheduleSave(urgent);
       };
 
-      /* ---------- ranking listener ---------- */
-      function startRanking(uid) {
-        stopRanking();
-        game.setRankingState('loading');
-        const q = query(collection(db, 'players'), orderBy('bestScore', 'desc'), limit(50));
-        rankingUnsub = onSnapshot(q, (snap) => {
-          const entries = snap.docs.map(d => {
-            const v = d.data() || {};
-            const animal = ANIMAL_IDS.includes(v.selectedAnimal) ? v.selectedAnimal : 'dinosaur';
-            const skin = SKIN_BY_ID[v.selectedSkin] && SKIN_BY_ID[v.selectedSkin].animal === animal
-              ? v.selectedSkin
-              : game.skins.find(s => s.animal === animal && s.price === 0).id;
-            return {
-              key: d.id,
-              name: cleanName(v.displayName) || 'Runner',
-              score: clampInt(v.bestScore, 1000000),
-              animalName: game.animalName(animal),
-              skinName: game.skinName(skin)
-            };
-          });
-          game.setLeaderboard(entries, uid);
-        }, (err) => {
+      /* ---------- ranking listeners (run + boss, realtime) ---------- */
+      function rankingEntry(d, value) {
+        const v = d.data() || {};
+        const animal = ANIMAL_IDS.includes(v.selectedAnimal) ? v.selectedAnimal : 'dinosaur';
+        const skin = SKIN_BY_ID[v.selectedSkin] && SKIN_BY_ID[v.selectedSkin].animal === animal
+          ? v.selectedSkin
+          : game.skins.find(s => s.animal === animal && s.price === 0).id;
+        return {
+          key: d.id,
+          name: cleanName(v.displayName) || 'Runner',
+          score: clampInt(value, 1000000),
+          bossBest: clampInt(v.bossBest, 1000000),
+          animalName: game.animalName(animal),
+          skinName: game.skinName(skin)
+        };
+      }
+      function rankingError(which) {
+        return (err) => {
           console.warn('Ranking listener error:', err && err.code);
           game.setRankingState('error',
             err && err.code === 'permission-denied'
               ? 'Sign in again.'
-              : 'No connection.');
-        });
+              : 'No connection.', which);
+        };
+      }
+      function startRanking(uid) {
+        stopRanking();
+        game.setRankingState('loading', '', 'run');
+        game.setRankingState('loading', '', 'boss');
+        const q = query(collection(db, 'players'), orderBy('bestScore', 'desc'), limit(50));
+        rankingUnsub = onSnapshot(q, (snap) => {
+          game.setLeaderboard(
+            snap.docs.map(d => rankingEntry(d, (d.data() || {}).bestScore)), uid);
+        }, rankingError('run'));
+        // orderBy('bossBest') naturally excludes profiles that
+        // have never fought the boss (field missing).
+        const bq = query(collection(db, 'players'), orderBy('bossBest', 'desc'), limit(50));
+        bossRankingUnsub = onSnapshot(bq, (snap) => {
+          game.setBossLeaderboard(
+            snap.docs.map(d => rankingEntry(d, (d.data() || {}).bossBest)), uid);
+        }, rankingError('boss'));
       }
       function stopRanking() {
         if (rankingUnsub) { rankingUnsub(); rankingUnsub = null; }
+        if (bossRankingUnsub) { bossRankingUnsub(); bossRankingUnsub = null; }
       }
 
       /* ---------- profile load / enter ---------- */
@@ -9513,7 +9644,8 @@
         // across Google <-> guest (or between Google accounts).
         game.setUid('');
         game.applyProfile(sanitizeProfile(null, name || pendingName || game.currentName()));
-        game.setRankingState('loading');
+        game.setRankingState('loading', '', 'run');
+        game.setRankingState('loading', '', 'boss');
       }
       async function prepareForAccountSwitch(name) {
         // Flush the old account's pending save while enteredUid still
