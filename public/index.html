@@ -2663,9 +2663,12 @@
            heli x2 max 15000, ship x4 max 80000), stored in the
            existing bossBest field. The ship is deliberately brutal:
            fastest bombs, 3-lane volleys, short rests. */
-        /* car draw/hit size is ~16% smaller than the other big
-           vehicles and it sits further right (bossEnemyBaseX),
-           so bombs have a longer, clearer flight to the runner */
+        /* all three vehicles sit further right (bossEnemyBaseX)
+           at a moderate size, so bombs have a longer, clearer
+           flight to the runner: car shrunk ~16% 2026-12-21, then
+           helicopter + ship shrunk ~16% the same day (heli
+           180x105 -> 151x88, ship 272x136 -> 228x114; the ship
+           stays by far the biggest). Hitboxes/muzzles scale too. */
         var BOSS_LEVELS = [
           { level: 1, id: 'car', icon: '🚗', name: 'Car', hp: 3000, winCoins: 100, mult: 1,
             hitW: 67, hitH: 32, muzzleDX: -80, drawW: 164, drawH: 82,
@@ -2673,12 +2676,12 @@
             aimLead: 0.55, aimLeadPhase: 0.03, rest: 2.1, restPhase: 0.14, restMin: 1.35,
             volley2Phase: 4, volley3Phase: 99, volleyGap: 0.75 },
           { level: 2, id: 'heli', icon: '🚁', name: 'Helicopter', hp: 7500, winCoins: 250, mult: 2,
-            hitW: 74, hitH: 31, muzzleDX: -74, drawW: 180, drawH: 105,
+            hitW: 62, hitH: 26, muzzleDX: -62, drawW: 151, drawH: 88,
             bombSpeed: 330, bombSpeedPhase: 28, travelCap: 1.05, travelMin: 0.55,
             aimLead: 0.46, aimLeadPhase: 0.04, rest: 1.72, restPhase: 0.17, restMin: 1.02,
             volley2Phase: 3, volley3Phase: 5, volleyGap: 0.64 },
           { level: 3, id: 'ship', icon: '🚢', name: 'Military Ship', hp: 20000, winCoins: 600, mult: 4,
-            hitW: 122, hitH: 60, muzzleDX: -132, drawW: 272, drawH: 136,
+            hitW: 102, hitH: 50, muzzleDX: -111, drawW: 228, drawH: 114,
             bombSpeed: 520, bombSpeedPhase: 40, travelCap: 0.95, travelMin: 0.42,
             aimLead: 0.34, aimLeadPhase: 0.03, rest: 1.28, restPhase: 0.11, restMin: 0.80,
             volley2Phase: 1, volley3Phase: 3, volleyGap: 0.42 }
@@ -5027,15 +5030,16 @@
         function bossEnemyBaseX() {
           if (!boss) return W * 0.68;
           if (boss.cfg.id === 'ship')
-            return Math.min(W - 118 * enemyScale(), Math.max(W * 0.66, DINO_X + 300));
+            return Math.min(W - 102 * enemyScale(), Math.max(W * 0.72, DINO_X + 310));
           if (boss.cfg.id === 'car')
             return Math.min(W - 84 * enemyScale(), Math.max(W * 0.70, DINO_X + 285));
-          return Math.min(W - 84, Math.max(W * 0.64, DINO_X + 250));
+          /* helicopter: same further-right perch as the car */
+          return Math.min(W - 78 * enemyScale(), Math.max(W * 0.70, DINO_X + 285));
         }
         function bossEnemyBaseY() {
           if (!boss || boss.cfg.id === 'heli') return GROUND_Y - 69;
           if (boss.cfg.id === 'car') return GROUND_Y - 34 * enemyScale();
-          return GROUND_Y - 42 * enemyScale(); // ship hull on the waterline
+          return GROUND_Y - 38 * enemyScale(); // ship hull on the waterline
         }
         function bossMuzzleX() { return boss.heliX + boss.cfg.muzzleDX * enemyScale(); }
         function bossMuzzleY(lane) {
@@ -5383,8 +5387,9 @@
             boss.heliX = bossEnemyBaseX() + Math.sin(boss.time * 0.7) * 12 * enemyScale();
             boss.heliY = bossEnemyBaseY() + Math.abs(Math.sin(boss.time * 9)) * 1.6;
           } else if (boss.cfg.id === 'ship') {
-            /* military ship: huge, barely moves, bobs on the water */
-            boss.heliX = bossEnemyBaseX() + Math.sin(boss.time * 0.35) * 9;
+            /* military ship: huge, barely moves, bobs on the water
+               (gentle sway, scaled so the hull stays on screen) */
+            boss.heliX = bossEnemyBaseX() + Math.sin(boss.time * 0.35) * 7 * enemyScale();
             boss.heliY = bossEnemyBaseY() + Math.sin(boss.time * 1.1) * 3;
           }
           /* helicopter movement: LOW hover, skids near the ground.
@@ -5407,8 +5412,10 @@
           boss.heliY += boss.heliVY * dt;
           if (boss.heliY < topY) { boss.heliY = topY; boss.heliVY = Math.abs(boss.heliVY) * 0.4; }
           if (boss.heliY > botY) { boss.heliY = botY; boss.heliVY = -Math.abs(boss.heliVY) * 0.4; }
-          var baseX = Math.max(W * 0.64, DINO_X + 250);
-          boss.heliX = Math.min(W - 84, baseX + Math.sin(boss.time * 0.55) * Math.min(40, W * 0.05));
+          /* sway around the further-right perch, clamped so the
+             whole helicopter (rotor included) stays on screen */
+          boss.heliX = Math.min(W - 64 * enemyScale(),
+            bossEnemyBaseX() + Math.sin(boss.time * 0.55) * Math.min(34, W * 0.05));
           } // end helicopter-only movement
 
           /* smarter dodging: read incoming bullet lines and strafe
@@ -10146,7 +10153,9 @@
               /* water band under the hull, waves rolling */
               ctx.save();
               ctx.fillStyle = 'rgba(38,116,186,0.55)';
-              ctx.fillRect(boss.heliX - eW * 0.62, GROUND_Y - 6, eW * 1.3, 26);
+              var waterX = boss.heliX - eW * 0.62;
+              ctx.fillRect(waterX, GROUND_Y - 6,
+                           Math.min(eW * 1.3, W - waterX), 26);
               ctx.fillStyle = 'rgba(255,255,255,0.65)';
               for (var wv = 0; wv < 7; wv++) {
                 var wx = boss.heliX - eW * 0.58 +
