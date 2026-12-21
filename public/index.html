@@ -2659,9 +2659,12 @@
            heli x2 max 15000, ship x4 max 80000), stored in the
            existing bossBest field. The ship is deliberately brutal:
            fastest bombs, 3-lane volleys, short rests. */
+        /* car draw/hit size is ~16% smaller than the other big
+           vehicles and it sits further right (bossEnemyBaseX),
+           so bombs have a longer, clearer flight to the runner */
         var BOSS_LEVELS = [
           { level: 1, id: 'car', icon: '🚗', name: 'Car', hp: 3000, winCoins: 100, mult: 1,
-            hitW: 80, hitH: 38, muzzleDX: -84, drawW: 196, drawH: 98,
+            hitW: 67, hitH: 32, muzzleDX: -80, drawW: 164, drawH: 82,
             bombSpeed: 285, bombSpeedPhase: 18, travelCap: 1.25, travelMin: 0.62,
             aimLead: 0.55, aimLeadPhase: 0.03, rest: 2.1, restPhase: 0.14, restMin: 1.35,
             volley2Phase: 4, volley3Phase: 99, volleyGap: 0.75 },
@@ -3762,8 +3765,8 @@
            it into a parabola, slight spin, fades at the end. */
         function damageFloater(x, y, dmg, crit) {
           var tier = damageTier(dmg, crit);
-          return floater(x + (Math.random() - 0.5) * 26,
-                         y - 24 + (Math.random() - 0.5) * 10,
+          return floater(x + (Math.random() - 0.5) * 18,
+                         y - 24 + (Math.random() - 0.5) * 8,
                          '-' + dmg, tier.color, tier.size, {
             pop: true, arc: true, maxLife: crit ? 1.25 : 1.05,
             vx: (Math.random() - 0.5) * 130 + 30,
@@ -3780,6 +3783,20 @@
             vx: (Math.random() - 0.5) * 40, vy: -148, grav: 460,
             rot: (Math.random() - 0.5) * 0.14,
             vr: (Math.random() - 0.5) * 0.8
+          });
+        }
+        /* Small horizontal HUD pop (combo / damage milestones):
+           pinned in the top HUD band, never diagonal and never
+           across the bomb lanes, so incoming bombs stay readable */
+        function hudPopFloater(text, color, size, landDx, portDy) {
+          /* short landscape phones: pop beside the combo pill
+             (y=100) instead of below it, still above the high lane */
+          var shortLand = !isPortrait && GROUND_Y < 230;
+          var x = isPortrait ? W / 2 : shortLand ? 250 : 118 + (landDx || 0);
+          var y = isPortrait ? 246 + (portDy || 0) : shortLand ? 100 : 138;
+          return floater(x, y, text, color, size, {
+            pop: true, arc: false, maxLife: 0.95,
+            vx: 0, vy: -16, grav: 0, rot: 0, vr: 0
           });
         }
         function showBanner(title, sub) {
@@ -4984,12 +5001,12 @@
           if (boss.cfg.id === 'ship')
             return Math.min(W - 118 * enemyScale(), Math.max(W * 0.66, DINO_X + 300));
           if (boss.cfg.id === 'car')
-            return Math.min(W - 92 * enemyScale(), Math.max(W * 0.66, DINO_X + 260));
+            return Math.min(W - 84 * enemyScale(), Math.max(W * 0.70, DINO_X + 285));
           return Math.min(W - 84, Math.max(W * 0.64, DINO_X + 250));
         }
         function bossEnemyBaseY() {
           if (!boss || boss.cfg.id === 'heli') return GROUND_Y - 69;
-          if (boss.cfg.id === 'car') return GROUND_Y - 40 * enemyScale();
+          if (boss.cfg.id === 'car') return GROUND_Y - 34 * enemyScale();
           return GROUND_Y - 42 * enemyScale(); // ship hull on the waterline
         }
         function bossMuzzleX() { return boss.heliX + boss.cfg.muzzleDX * enemyScale(); }
@@ -5152,7 +5169,7 @@
         function crashDX() {
           if (!boss || !boss.win) return 0;
           var p = crashProgress();
-          return boss.cfg.id === 'heli' ? -46 * p : boss.cfg.id === 'car' ? 34 * p : 12 * p;
+          return boss.cfg.id === 'heli' ? -46 * p : boss.cfg.id === 'car' ? 18 * p : 12 * p;
         }
         function startReload() {
           var gun = gunById(equippedGun);
@@ -5183,10 +5200,9 @@
           if (bonus > 0) {
             boss.comboCoins += bonus;
             boss.comboPop = 0.3;
-            popFloater(boss.heliX - 46, boss.heliY - 56,
-                       'COMBO x' + boss.combo + '! +' + bonus + ' 🪙',
-                       '#4cc9f0', boss.combo >= 50 ? 28 : 24);
-            burst(boss.heliX, boss.heliY - 40, 14,
+            hudPopFloater('COMBO x' + boss.combo + '! +' + bonus + ' 🪙',
+                          '#4cc9f0', boss.combo >= 50 ? 19 : 17);
+            burst(isPortrait ? W / 2 : 118, isPortrait ? 232 : 124, 10,
                   ['#4cc9f0', '#ffd23f', '#ffffff'], 190, 380, 3);
             sfxMilestone();
           }
@@ -5194,9 +5210,8 @@
         /* every 500 damage: a chunky milestone pop over the heli */
         function bossDamageMilestones() {
           while (boss.damage >= boss.nextMile) {
-            popFloater(boss.heliX - 30, boss.heliY - 64,
-                       boss.nextMile + ' DMG!', '#ffd23f', 30);
-            confetti(boss.heliX, boss.heliY - 30, 26);
+            hudPopFloater(boss.nextMile + ' DMG!', '#ffd23f', 19, 190, 34);
+            confetti(isPortrait ? W / 2 : 308, isPortrait ? 266 : 124, 16);
             shake = Math.max(shake, 6 * shakeScale);
             sfxMilestone();
             boss.nextMile += 500;
@@ -5336,7 +5351,7 @@
           boss.heliMuzzle = Math.max(0, boss.heliMuzzle - dt);
           if (boss.cfg.id === 'car') {
             /* armoured car: rolls back and forth on the ground */
-            boss.heliX = bossEnemyBaseX() + Math.sin(boss.time * 0.7) * 26 * enemyScale();
+            boss.heliX = bossEnemyBaseX() + Math.sin(boss.time * 0.7) * 12 * enemyScale();
             boss.heliY = bossEnemyBaseY() + Math.abs(Math.sin(boss.time * 9)) * 1.6;
           } else if (boss.cfg.id === 'ship') {
             /* military ship: huge, barely moves, bobs on the water */
@@ -5431,14 +5446,14 @@
                 if (boss.dmgAgg >= 25) flushDamageFloater();
                 if (crit && elapsed - boss.lastCritPop > 0.45) {
                   boss.lastCritPop = elapsed;
-                  popFloater(bu.x, bu.y - 46, 'CRIT!', '#ffe45e', 24);
+                  popFloater(bu.x, bu.y - 52, 'CRIT!', '#ffe45e', 19);
                   sfxCrit();
                 } else if (elapsed - boss.lastHitSfx > 0.07) {
                   boss.lastHitSfx = elapsed; sfxHitMetal(boss.combo);
                 }
               } else if (crit) {
                 damageFloater(bu.x, bu.y, dealt, true);
-                popFloater(bu.x, bu.y - 52, 'CRIT!', '#ffe45e', 26);
+                popFloater(bu.x, bu.y - 56, 'CRIT!', '#ffe45e', 20);
                 shake = Math.max(shake, 5 * shakeScale);
                 sfxCrit();
               } else {
@@ -9606,14 +9621,14 @@
             var tier = damageTier(pair[0], pair[1]);
             floaterSprite('-' + pair[0], tier.color, tier.size);
           });
-          floaterSprite('CRIT!', '#ffe45e', 24);
-          floaterSprite('CRIT!', '#ffe45e', 26);
-          floaterSprite('COMBO x10! +2 🪙', '#4cc9f0', 24);
-          floaterSprite('COMBO x25! +5 🪙', '#4cc9f0', 24);
-          floaterSprite('COMBO x50! +10 🪙', '#4cc9f0', 28);
-          floaterSprite('COMBO x100! +20 🪙', '#4cc9f0', 28);
+          floaterSprite('CRIT!', '#ffe45e', 19);
+          floaterSprite('CRIT!', '#ffe45e', 20);
+          floaterSprite('COMBO x10! +2 🪙', '#4cc9f0', 17);
+          floaterSprite('COMBO x25! +5 🪙', '#4cc9f0', 17);
+          floaterSprite('COMBO x50! +10 🪙', '#4cc9f0', 19);
+          floaterSprite('COMBO x100! +20 🪙', '#4cc9f0', 19);
           ['500 DMG!', '1000 DMG!', '1500 DMG!', '2000 DMG!'].forEach(function (t) {
-            floaterSprite(t, '#ffd23f', 30);
+            floaterSprite(t, '#ffd23f', 19);
           });
           floaterSprite('+1 ❤️', '#ff8fab', 24);
           floaterSprite('+15 AMMO', '#80ed99', 19);
@@ -10258,6 +10273,39 @@
             ctx.restore();
           }
 
+          /* bombs + aim line redrawn ABOVE floating text: a combo /
+             damage pop can never hide an incoming bomb */
+          if (gameMode === 'boss' && boss && state !== 'menu') {
+            if (boss.aiming) {
+              var aimY2 = bombLaneY(boss.lane);
+              ctx.save();
+              ctx.globalAlpha = 0.30 + 0.30 * Math.abs(Math.sin(elapsed * 11));
+              if (!spriteCache.aimPattern)
+                spriteCache.aimPattern = ctx.createPattern(aimDashSprite(), 'repeat-x');
+              var aimOff2 = -((elapsed * 90) % 38);
+              ctx.translate(aimOff2, 0);
+              ctx.fillStyle = spriteCache.aimPattern;
+              ctx.fillRect(DINO_X + 6 - aimOff2, aimY2 - 3,
+                           bossMuzzleX() - (DINO_X + 6), 6);
+              ctx.restore();
+              var glint2 = 10 + 7 * Math.abs(Math.sin(elapsed * 13));
+              ctx.save();
+              ctx.globalAlpha = 0.9;
+              ctx.drawImage(glintSprite(), bossMuzzleX() - glint2 / 2,
+                            bossMuzzleY(boss.lane) - glint2 / 2, glint2, glint2);
+              ctx.restore();
+            }
+            var bSpr2 = bombSprite();
+            for (i = 0; i < bombs.length; i++) {
+              var bb2 = bombs[i];
+              ctx.save();
+              ctx.translate(bb2.x, bb2.y);
+              ctx.rotate(bb2.rot || 0);
+              ctx.drawImage(bSpr2, -27, -18, 54, 36);
+              ctx.restore();
+            }
+          }
+
           if (state !== 'menu' && gameMode !== 'boss') {
           // score pill + progress to the next destination
           ctx.font = '700 19px ui-monospace, Menlo, Consolas, monospace';
@@ -10381,32 +10429,50 @@
               ctx.drawImage(hud.canvas, 0, 0, hud.w * 2, 208,
                             W - 12 - hud.w, 10, hud.w, hud.h);
             }
-            /* combo counter under the HUD: pops at milestones,
-               timer bar shows the 1.2s window draining */
+            /* combo counter: small horizontal pill in the top HUD
+               band (under the enemy HP bar, left on landscape /
+               centred on portrait), timer bar inside the pill.
+               Deliberately OUT of the bomb lanes so it can never
+               block the view of an incoming bomb. */
             if (boss.combo >= 3 && boss.comboT > 0) {
               var comboScale = 1 + (boss.comboPop > 0
-                ? Math.sin(Math.min(1, boss.comboPop / 0.3) * Math.PI) * 0.45 : 0);
+                ? Math.sin(Math.min(1, boss.comboPop / 0.3) * Math.PI) * 0.16 : 0);
+              var comboHudText = '🔥 COMBO x' + boss.combo;
+              var comboFont = '800 15px ui-monospace, Menlo, Consolas, monospace';
+              var comboPillW = measureCached(comboHudText, comboFont) + 26;
+              var comboPillH = 25;
+              var comboPillX = isPortrait ? (W - comboPillW) / 2 : 14;
+              var comboPillY = isPortrait ? 196 : 88;
               ctx.save();
-              ctx.translate(W - 72, 124);
+              ctx.translate(comboPillX + comboPillW / 2, comboPillY + comboPillH / 2);
               ctx.scale(comboScale, comboScale);
+              ctx.translate(-comboPillW / 2, -comboPillH / 2);
               ctx.globalAlpha = Math.min(1, boss.comboT / 0.45);
-              ctx.font = '800 ' + (boss.combo >= 25 ? 24 : 20) +
-                         'px ui-monospace, Menlo, Consolas, monospace';
-              ctx.textAlign = 'right';
+              ctx.fillStyle = 'rgba(13,24,38,0.55)';
+              ctx.beginPath();
+              if (ctx.roundRect) ctx.roundRect(0, 0, comboPillW, comboPillH, comboPillH / 2);
+              else ctx.rect(0, 0, comboPillW, comboPillH);
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(76,201,240,0.65)';
+              ctx.lineWidth = 1.2; ctx.stroke();
+              ctx.font = comboFont;
+              ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
-              ctx.lineWidth = 5; ctx.lineJoin = 'round';
-              ctx.strokeStyle = 'rgba(15,23,42,0.7)';
-              var comboHudText = '🔥 x' + boss.combo;
-              ctx.strokeText(comboHudText, 0, 0);
-              ctx.fillStyle = boss.combo >= 25 ? '#ff9f1c' : '#4cc9f0';
-              ctx.fillText(comboHudText, 0, 0);
-              var comboBarW = 74;
-              ctx.globalAlpha *= 0.85;
-              ctx.fillStyle = 'rgba(13,24,38,0.5)';
-              ctx.fillRect(-comboBarW, 14, comboBarW, 5);
+              ctx.fillStyle = boss.combo >= 25 ? '#ffb703' : '#aee9ff';
+              ctx.fillText(comboHudText, comboPillW / 2, comboPillH / 2 - 2);
+              /* timer bar inside the pill, along its bottom edge */
+              ctx.fillStyle = 'rgba(255,255,255,0.22)';
+              ctx.beginPath();
+              if (ctx.roundRect) ctx.roundRect(9, comboPillH - 7, comboPillW - 18, 3.5, 1.75);
+              else ctx.rect(9, comboPillH - 7, comboPillW - 18, 3.5);
+              ctx.fill();
               ctx.fillStyle = '#ffd23f';
-              ctx.fillRect(-comboBarW, 14,
-                           comboBarW * Math.max(0, boss.comboT / 1.2), 5);
+              ctx.beginPath();
+              var comboTimerW = Math.max(3.5, (comboPillW - 18) *
+                                         Math.max(0, boss.comboT / 1.2));
+              if (ctx.roundRect) ctx.roundRect(9, comboPillH - 7, comboTimerW, 3.5, 1.75);
+              else ctx.rect(9, comboPillH - 7, comboTimerW, 3.5);
+              ctx.fill();
               ctx.restore();
             }
           }
@@ -10989,6 +11055,11 @@
                 reserve: boss ? boss.reserve : 0,
                 bullets: bullets.length, bombs: bombs.length,
                 heliX: boss ? boss.heliX : 0, heliY: boss ? boss.heliY : 0,
+                enemyW: boss ? boss.cfg.drawW * enemyScale() : 0,
+                enemyH: boss ? boss.cfg.drawH * enemyScale() : 0,
+                enemyLeft: boss ? boss.heliX - boss.cfg.drawW * enemyScale() / 2 : 0,
+                enemyRight: boss ? boss.heliX + boss.cfg.drawW * enemyScale() / 2 : 0,
+                muzzleX: boss ? bossMuzzleX() : 0,
                 groundY: GROUND_Y, lane: boss ? boss.lane : -1,
                 aiming: boss ? !!boss.aiming : false,
                 bombList: bombs.map(function (b) {
@@ -11011,7 +11082,7 @@
                 floaterList: floaters.map(function (f) {
                   return { text: f.text, size: f.size, color: f.color,
                            x: f.x, y: f.y, scale: f.scale, life: f.life,
-                           arc: f.arc };
+                           rot: f.rot || 0, arc: f.arc };
                 })
               };
             },
