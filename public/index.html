@@ -1069,16 +1069,19 @@
         overscroll-behavior: none;
         position: fixed;
         inset: 0;
-        background: #79bfe8;
+        background: linear-gradient(180deg, #5ea9dd 0%, #9fd3ef 45%, #cfeccf 78%, #7dbb7a 100%);
         display: block;
         min-height: 0;
       }
       .game-shell {
         position: fixed;
-        inset: 0;
+        inset: auto;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
         max-width: none;
-        width: 100vw;
-        height: 100dvh;
+        width: calc(100vw * var(--stageScale, 1));
+        height: calc(100dvh * var(--stageScale, 1));
         overflow: hidden;
         touch-action: none;
         overscroll-behavior: none;
@@ -1088,6 +1091,59 @@
         font-family: "Arial Rounded MT Bold", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       }
       .game-shell input { -webkit-user-select: text; user-select: text; }
+      html:fullscreen .game-shell {
+        width: 100vw; height: 100dvh; transform: none; left: 0; top: 0;
+      }
+      /* ----- settings panel + pause actions ----- */
+      .settings-panel {
+        position: absolute; inset: 0; z-index: 40;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(10, 24, 40, 0.45); padding: 12px;
+      }
+      .settings-panel[hidden] { display: none; }
+      .settings-card {
+        width: min(460px, 96%); max-height: 96%; overflow-y: auto;
+        overscroll-behavior: contain;
+        background: rgba(255,255,255,0.97); border-radius: 24px;
+        border: 3px solid rgba(255,255,255,0.9);
+        box-shadow: 0 24px 54px rgba(10,20,32,0.40);
+        padding: 16px 20px 18px; color: #173a2e;
+        font-family: inherit;
+      }
+      .settings-head { display: flex; align-items: center; justify-content: space-between; }
+      .settings-head h2 { margin: 0; font-size: 24px; font-weight: 900; color: #14532d; }
+      .settings-row {
+        display: grid; grid-template-columns: 118px 1fr 52px; align-items: center;
+        gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(20,83,45,0.12);
+        font-weight: 900; font-size: 16px;
+      }
+      .settings-row:last-of-type { border-bottom: none; }
+      .settings-row output { text-align: right; font-variant-numeric: tabular-nums; color: #b45309; }
+      .settings-row input[type="range"] {
+        width: 100%; height: 36px; accent-color: #1d9d5f; cursor: pointer;
+        touch-action: pan-x;
+      }
+      .settings-reset {
+        margin-top: 12px; width: 100%; min-height: 46px; border: none; cursor: pointer;
+        border-radius: 999px; background: rgba(20,83,45,0.10); color: #14532d;
+        font: inherit; font-weight: 900; font-size: 16px;
+      }
+      .settings-reset:active { transform: scale(0.98); }
+      .pause-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+      .pause-actions[hidden] { display: none; }
+      .pause-btn {
+        pointer-events: auto; border: 2px solid rgba(255,255,255,0.85); cursor: pointer;
+        border-radius: 999px; padding: 12px 22px; min-height: 52px;
+        font: inherit; font-weight: 900; font-size: 18px; color: #fff;
+        background: linear-gradient(180deg, #37c978, #1d9d5f);
+        box-shadow: 0 10px 24px rgba(8,24,40,0.35);
+      }
+      .pause-btn.secondary { background: rgba(13,24,38,0.65); }
+      .pause-btn:active { transform: scale(0.97); }
+      @media (max-width: 560px) {
+        .settings-row { grid-template-columns: 104px 1fr 48px; font-size: 15px; }
+        .pause-btn { padding: 11px 17px; font-size: 16px; }
+      }
       .stage {
         position: absolute;
         inset: 0;
@@ -1607,7 +1663,7 @@
         }
         .desk-row {
           display: flex; align-items: stretch; gap: 18px;
-          height: min(495px, calc((100vw - 560px) * 9 / 16), calc(100dvh - 300px));
+          height: calc(min(calc(880px * var(--stageScale, 1)), calc(100vw - 500px), calc((100dvh - 270px) * 16 / 9)) * 9 / 16);
           position: relative; z-index: 1; width: 100%; max-width: 1600px;
           justify-content: center;
         }
@@ -1664,8 +1720,9 @@
         .desk-tour .dot { opacity: 0.55; font-weight: 400; }
         /* the game itself: modest T-Rex-page-sized box */
         .game-shell {
-          position: relative; inset: auto; flex: none; align-self: center;
-          width: min(880px, calc(100vw - 560px), calc((100dvh - 300px) * 16 / 9));
+          position: relative; inset: auto; left: auto; top: auto; transform: none;
+          flex: none; align-self: center;
+          width: min(calc(880px * var(--stageScale, 1)), calc(100vw - 500px), calc((100dvh - 270px) * 16 / 9));
           height: auto;
           aspect-ratio: 16 / 9;
           border-radius: 24px;
@@ -1780,6 +1837,11 @@
             <button class="restart-btn" id="restartBtn" hidden aria-label="Restart game" title="Restart">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
             </button>
+            <div class="pause-actions" id="pauseActions" hidden>
+              <button class="pause-btn" id="pauseContinueBtn" type="button">▶ Continue</button>
+              <button class="pause-btn secondary" id="pauseHomeBtn" type="button">🏠 Home</button>
+              <button class="pause-btn secondary" id="pauseSettingsBtn" type="button">⚙️ Settings</button>
+            </div>
             <button class="overlay-wardrobe-btn" id="overlayWardrobeBtn" type="button" hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4 3 7.5 5.5 12 8 10.5V20h8v-9.5l2.5 1.5L21 7.5 15.5 4a3.5 3.5 0 0 1-7 0z"/></svg>
               Shop
@@ -1885,6 +1947,7 @@
               <button class="menu-action-btn" id="weaponOpenBtn" type="button">🔫 Guns</button>
               <button class="menu-action-btn" id="rankingOpenBtn" type="button">🏆 Ranking</button>
               <button class="menu-action-btn icon-btn" id="menuSoundBtn" type="button" aria-label="Toggle sound">🔊</button>
+              <button class="menu-action-btn icon-btn" id="menuSettingsBtn" type="button" aria-label="Settings">⚙️</button>
               <button class="menu-action-btn icon-btn" id="menuFullscreenBtn" type="button" aria-label="Fullscreen">⛶</button>
             </div>
             <p class="menu-msg" id="menuMsg" aria-live="polite"></p>
@@ -2020,6 +2083,27 @@
             <button class="celeb-again" id="celebAgainBtn" type="button">▶ Play again</button>
             <button id="celebMenuBtn" type="button">🏠 Menu</button>
           </div>
+        </div>
+      </section>
+      <section class="settings-panel" id="settingsPanel" hidden role="dialog" aria-modal="true" aria-label="Settings">
+        <div class="settings-card">
+          <div class="settings-head">
+            <h2>⚙️ Settings</h2>
+            <button class="panel-close" id="settingsCloseBtn" type="button" aria-label="Close settings">✕</button>
+          </div>
+          <div class="settings-row"><label for="setMaster">🔊 All sounds</label>
+            <input id="setMaster" type="range" min="0" max="150" step="5" value="100" /><output id="setMasterVal">100%</output></div>
+          <div class="settings-row"><label for="setImpact">💥 Landing &amp; hits</label>
+            <input id="setImpact" type="range" min="0" max="150" step="5" value="100" /><output id="setImpactVal">100%</output></div>
+          <div class="settings-row"><label for="setShoot">🔫 Shooting</label>
+            <input id="setShoot" type="range" min="0" max="150" step="5" value="100" /><output id="setShootVal">100%</output></div>
+          <div class="settings-row"><label for="setReward">⭐ Rewards</label>
+            <input id="setReward" type="range" min="0" max="150" step="5" value="100" /><output id="setRewardVal">100%</output></div>
+          <div class="settings-row"><label for="setShake">📳 Shake</label>
+            <input id="setShake" type="range" min="0" max="150" step="5" value="100" /><output id="setShakeVal">100%</output></div>
+          <div class="settings-row"><label for="setScreen">🖥️ Screen size</label>
+            <input id="setScreen" type="range" min="70" max="130" step="5" value="100" /><output id="setScreenVal">100%</output></div>
+          <button class="settings-reset" id="settingsResetBtn" type="button">↺ Reset</button>
         </div>
       </section>
       <span class="sync-pill" id="syncStatus" aria-live="polite" hidden>✓ Saved</span>
@@ -3054,33 +3138,99 @@
           return amt;
         }
 
+        /* ---------- settings (⚙️, saved on this device) ---------- */
+        var SETTINGS_KEY = 'jumpingDinoSettingsV1';
+        var SETTINGS_DEFAULTS = { master: 100, impact: 100, shoot: 100,
+                                  reward: 100, shake: 100, screen: 100 };
+        var settings = {};
+        (function loadSettings() {
+          var raw = null;
+          try { raw = JSON.parse(window.localStorage.getItem(SETTINGS_KEY) || 'null'); } catch (e) {}
+          for (var k in SETTINGS_DEFAULTS) {
+            var v = raw && isFinite(raw[k]) ? Number(raw[k]) : SETTINGS_DEFAULTS[k];
+            settings[k] = Math.max(k === 'screen' ? 70 : 0,
+                                   Math.min(k === 'screen' ? 130 : 150, v));
+          }
+        })();
+        function saveSettings() {
+          try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+        }
+        function isDesktopPage() {
+          return window.matchMedia('(orientation: landscape) and (min-width: 1200px) and (min-height: 600px)').matches;
+        }
+        function applySettings() {
+          /* screen size: desktop scales the 880px stage 70-130%;
+             phone/tablet shrink the full-screen stage 80-100% */
+          var pct = isDesktopPage() ? settings.screen
+                                    : Math.max(80, Math.min(100, settings.screen));
+          document.documentElement.style.setProperty('--stageScale', String(pct / 100));
+          if (typeof shakeBase !== 'undefined') shakeScale = shakeBase * settings.shake / 100;
+          if (audioMaster) audioMaster.gain.value = settings.master / 100;
+          if (audioBuses) {
+            audioBuses.impact.gain.value = settings.impact / 100;
+            audioBuses.shoot.gain.value = settings.shoot / 100;
+            audioBuses.reward.gain.value = settings.reward / 100;
+          }
+          if (typeof resize === 'function') resize();
+        }
+        applySettings();
+        /* vibration scaled by the shake setting (0 = off) */
+        function userVibrate(pattern) {
+          if (!canVibrate || settings.shake <= 0) {
+            if (pattern === 0 && canVibrate) { try { navigator.vibrate(0); } catch (e) {} }
+            return;
+          }
+          var f = settings.shake / 100;
+          var scaled = Array.isArray(pattern)
+            ? pattern.map(function (v) { return Math.round(v * f); })
+            : Math.round(pattern * f);
+          try { navigator.vibrate(scaled); } catch (e) {}
+        }
+
         /* ---------- sound ---------- */
         var audioCtx = null;
         var audioMaster = null;
+        var audioBuses = null; // impact / shoot / reward gain buses
         var soundOn = true;
         function ensureAudio() {
           if (!audioCtx) {
             var AC = window.AudioContext || window.webkitAudioContext;
             if (AC) audioCtx = new AC();
-            if (audioCtx && audioCtx.createDynamicsCompressor) {
-              /* Master limiter: lets the landing crack hit as hard as
-                 the star-collect chime (and harder) without clipping
-                 when all its layers stack up. */
-              var comp = audioCtx.createDynamicsCompressor();
-              comp.threshold.value = -10;
-              comp.knee.value = 12;
-              comp.ratio.value = 3;
-              comp.attack.value = 0.01;
-              comp.release.value = 0.25;
+            if (audioCtx) {
               audioMaster = audioCtx.createGain();
-              audioMaster.gain.value = 1.0;
-              audioMaster.connect(comp).connect(audioCtx.destination);
+              audioMaster.gain.value = settings.master / 100;
+              if (audioCtx.createDynamicsCompressor) {
+                /* Master limiter: lets the landing crack hit as hard as
+                   the star-collect chime (and harder) without clipping
+                   when all its layers stack up. */
+                var comp = audioCtx.createDynamicsCompressor();
+                comp.threshold.value = -10;
+                comp.knee.value = 12;
+                comp.ratio.value = 3;
+                comp.attack.value = 0.01;
+                comp.release.value = 0.25;
+                audioMaster.connect(comp).connect(audioCtx.destination);
+              } else {
+                audioMaster.connect(audioCtx.destination);
+              }
+              /* category buses for the ⚙️ volume sliders; 100% = the
+                 original mix, untouched */
+              audioBuses = {};
+              ['impact', 'shoot', 'reward'].forEach(function (cat) {
+                var bus = audioCtx.createGain();
+                bus.gain.value = settings[cat] / 100;
+                bus.connect(audioMaster);
+                audioBuses[cat] = bus;
+              });
             }
           }
           if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
         }
-        function audioOut() { return audioMaster || audioCtx.destination; }
-        function beep(freq, dur, type, vol, when, slideTo) {
+        function audioOut(cat) {
+          if (cat && audioBuses && audioBuses[cat]) return audioBuses[cat];
+          return audioMaster || audioCtx.destination;
+        }
+        function beep(freq, dur, type, vol, when, slideTo, cat) {
           if (!soundOn || !audioCtx) return;
           var t = audioCtx.currentTime + (when || 0);
           var osc = audioCtx.createOscillator();
@@ -3090,38 +3240,38 @@
           if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
           gain.gain.setValueAtTime(vol || 0.04, t);
           gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-          osc.connect(gain).connect(audioOut());
+          osc.connect(gain).connect(audioOut(cat));
           osc.start(t);
           osc.stop(t + dur + 0.02);
         }
         function sfxJump() { beep(520, 0.12, 'square', 0.03, 0, 780); }
         function sfxDouble() { beep(700, 0.16, 'square', 0.03, 0, 1240); }
-        function sfxScore() { beep(880, 0.09, 'square', 0.035); beep(1320, 0.14, 'square', 0.035, 0.09); }
-        function sfxCoin(n) { var f = 920 + (n % 8) * 70; beep(f, 0.08, 'sine', 0.05); beep(f * 1.5, 0.16, 'sine', 0.045, 0.06); }
-        function sfxNear(combo) { beep(1180 + combo * 90, 0.1, 'triangle', 0.05, 0, 1700 + combo * 90); }
+        function sfxScore() { beep(880, 0.09, 'square', 0.035, 0, null, 'reward'); beep(1320, 0.14, 'square', 0.035, 0.09, null, 'reward'); }
+        function sfxCoin(n) { var f = 920 + (n % 8) * 70; beep(f, 0.08, 'sine', 0.05, 0, null, 'reward'); beep(f * 1.5, 0.16, 'sine', 0.045, 0.06, null, 'reward'); }
+        function sfxNear(combo) { beep(1180 + combo * 90, 0.1, 'triangle', 0.05, 0, 1700 + combo * 90, 'reward'); }
         function sfxFever() {
           var notes = [523, 659, 784, 1047, 1319];
-          for (var i = 0; i < notes.length; i++) beep(notes[i], 0.16, 'square', 0.035, i * 0.07);
+          for (var i = 0; i < notes.length; i++) beep(notes[i], 0.16, 'square', 0.035, i * 0.07, null, 'reward');
         }
-        function sfxSmash() { beep(220, 0.14, 'sawtooth', 0.055, 0, 70); beep(1400, 0.08, 'square', 0.025, 0.02, 500); }
-        function sfxArrival() { beep(784, 0.12, 'triangle', 0.045); beep(1047, 0.2, 'triangle', 0.045, 0.11); }
-        function sfxCrash() { beep(160, 0.3, 'sawtooth', 0.05); beep(90, 0.4, 'sawtooth', 0.045, 0.05); }
+        function sfxSmash() { beep(220, 0.14, 'sawtooth', 0.055, 0, 70, 'impact'); beep(1400, 0.08, 'square', 0.025, 0.02, 500, 'impact'); }
+        function sfxArrival() { beep(784, 0.12, 'triangle', 0.045, 0, null, 'reward'); beep(1047, 0.2, 'triangle', 0.045, 0.11, null, 'reward'); }
+        function sfxCrash() { beep(160, 0.3, 'sawtooth', 0.05, 'impact'); beep(90, 0.4, 'sawtooth', 0.045, 0.05, 'impact'); }
         function sfxGun(id, spin) {
           if (!soundOn || !audioCtx) return;
           var t = audioCtx.currentTime;
           if (id === 'gatling') {
             var sp = spin || 0;
-            crackBurst(t, 0.03, 'bandpass', 2300 + sp * 1000, 1.0, 0.065 + sp * 0.03);
-            beep(175 + sp * 170, 0.032, 'triangle', 0.028, 0, 95 + sp * 60);
+            crackBurst(t, 0.03, 'bandpass', 2300 + sp * 1000, 1.0, 0.065 + sp * 0.03, 'shoot');
+            beep(175 + sp * 170, 0.032, 'triangle', 0.028, 0, 95 + sp * 60, 'shoot');
           } else if (id === 'ak47') {
-            crackBurst(t, 0.09, 'lowpass', 900, 0.8, 0.20);
-            beep(150, 0.09, 'triangle', 0.07, 0, 60);
+            crackBurst(t, 0.09, 'lowpass', 900, 0.8, 0.20, 'shoot');
+            beep(150, 0.09, 'triangle', 0.07, 0, 60, 'shoot');
           } else if (id === 'm416') {
-            crackBurst(t, 0.055, 'bandpass', 1500, 1.0, 0.15);
-            beep(220, 0.05, 'triangle', 0.045, 0, 90);
+            crackBurst(t, 0.055, 'bandpass', 1500, 1.0, 0.15, 'shoot');
+            beep(220, 0.05, 'triangle', 0.045, 0, 90, 'shoot');
           } else {
-            crackBurst(t, 0.04, 'bandpass', 2100, 1.1, 0.11);
-            beep(320, 0.04, 'triangle', 0.035, 0, 140);
+            crackBurst(t, 0.04, 'bandpass', 2100, 1.1, 0.11, 'shoot');
+            beep(320, 0.04, 'triangle', 0.035, 0, 140, 'shoot');
           }
         }
         /* Gatling spin whir: one continuous oscillator whose pitch
@@ -3138,7 +3288,7 @@
               osc.type = 'sawtooth';
               filter.type = 'lowpass'; filter.Q.value = 2.2;
               gain.gain.value = 0.0001;
-              osc.connect(filter).connect(gain).connect(audioOut());
+              osc.connect(filter).connect(gain).connect(audioOut('shoot'));
               osc.start();
               gatlingWhir = { osc: osc, filter: filter, gain: gain };
             } catch (e) { gatlingWhir = null; return; }
@@ -3162,42 +3312,42 @@
         function sfxExplosion(big) {
           if (!soundOn || !audioCtx) return;
           var t = audioCtx.currentTime;
-          crackBurst(t, big ? 0.34 : 0.22, 'lowpass', 520, 0.7, big ? 0.34 : 0.24);
-          beep(110, 0.32, 'sine', 0.11, 0, 34);
-          beep(64, 0.42, 'sine', 0.09, 0.02, 28);
+          crackBurst(t, big ? 0.34 : 0.22, 'lowpass', 520, 0.7, big ? 0.34 : 0.24, 'impact');
+          beep(110, 0.32, 'sine', 0.11, 0, 34, 'impact');
+          beep(64, 0.42, 'sine', 0.09, 0.02, 28, 'impact');
         }
         /* hit clang climbs a pitch ladder as the combo grows */
         function sfxHitMetal(comboN) {
           var lift = Math.min(comboN || 0, 40) * 24;
-          beep(1250 + lift + Math.random() * 260, 0.05, 'square', 0.028, 0, 700 + lift * 0.5);
+          beep(1250 + lift + Math.random() * 260, 0.05, 'square', 0.028, 0, 700 + lift * 0.5, 'impact');
         }
         function sfxCrit() {
-          beep(2100, 0.09, 'square', 0.045, 0, 900);
-          beep(320, 0.16, 'triangle', 0.07, 0, 140); // deep clang body
-          beep(2900, 0.14, 'sine', 0.035, 0.03, 3400);
+          beep(2100, 0.09, 'square', 0.045, 0, 900, 'impact');
+          beep(320, 0.16, 'triangle', 0.07, 0, 140, 'impact'); // deep clang body
+          beep(2900, 0.14, 'sine', 0.035, 0.03, 3400, 'impact');
         }
         function sfxHeal() {
-          beep(659, 0.14, 'sine', 0.055);
-          beep(880, 0.18, 'sine', 0.055, 0.1);
-          beep(1318, 0.26, 'sine', 0.05, 0.2);
+          beep(659, 0.14, 'sine', 0.055, 'reward');
+          beep(880, 0.18, 'sine', 0.055, 0.1, 'reward');
+          beep(1318, 0.26, 'sine', 0.05, 0.2, 'reward');
         }
         function sfxMilestone() {
-          beep(784, 0.1, 'triangle', 0.055);
-          beep(1046, 0.12, 'triangle', 0.055, 0.08);
-          beep(1568, 0.2, 'triangle', 0.06, 0.16);
+          beep(784, 0.1, 'triangle', 0.055, 'reward');
+          beep(1046, 0.12, 'triangle', 0.055, 0.08, 'reward');
+          beep(1568, 0.2, 'triangle', 0.06, 0.16, 'reward');
         }
         function sfxReload() {
-          beep(420, 0.05, 'square', 0.035); beep(260, 0.05, 'square', 0.04, 0.14);
-          beep(620, 0.06, 'square', 0.045, 0.3);
+          beep(420, 0.05, 'square', 0.035, 'shoot'); beep(260, 0.05, 'square', 0.04, 0.14, 'shoot');
+          beep(620, 0.06, 'square', 0.045, 0.3, 'shoot');
         }
-        function sfxEmpty() { beep(900, 0.04, 'square', 0.03, 0, 500); }
+        function sfxEmpty() { beep(900, 0.04, 'square', 0.03, 0, 500, 'shoot'); }
         /* Fire breath: a roaring whoosh — filtered noise swelling up,
            holding, then dying away over the 3 seconds, under a low
            sawtooth growl. */
         function sfxFire() {
           if (!soundOn || !audioCtx) return;
-          beep(196, 0.5, 'sawtooth', 0.045, 0, 82);
-          beep(98, 2.6, 'sawtooth', 0.028, 0.08, 61);
+          beep(196, 0.5, 'sawtooth', 0.045, 0, 82, 'impact');
+          beep(98, 2.6, 'sawtooth', 0.028, 0.08, 61, 'impact');
           var t = audioCtx.currentTime;
           var src = audioCtx.createBufferSource();
           src.buffer = ensureNoiseBuffer();
@@ -3214,11 +3364,11 @@
           gain.gain.exponentialRampToValueAtTime(0.11, t + 0.3);
           gain.gain.setValueAtTime(0.11, t + 2.25);
           gain.gain.exponentialRampToValueAtTime(0.0001, t + 3);
-          src.connect(filter).connect(gain).connect(audioOut());
+          src.connect(filter).connect(gain).connect(audioOut('impact'));
           src.start(t);
           src.stop(t + 3.05);
         }
-        function sfxBurn() { beep(340, 0.16, 'sawtooth', 0.04, 0, 90); beep(1500, 0.07, 'square', 0.02, 0.01, 600); }
+        function sfxBurn() { beep(340, 0.16, 'sawtooth', 0.04, 0, 90, 'impact'); beep(1500, 0.07, 'square', 0.02, 0.01, 600, 'impact'); }
         /* Landing: a stone slab cracking under the runner's weight,
            scaled by impact strength (0 = soft hop, ~0.6 = normal
            jump, ~1 = double-jump slam). Real stone breaking is
@@ -3242,7 +3392,7 @@
         }
         /* One short filtered-noise burst: a single crack of breaking
            ground. Random slice + playback rate so repeats never match. */
-        function crackBurst(t0, dur, type, freq, q, vol) {
+        function crackBurst(t0, dur, type, freq, q, vol, cat) {
           var src = audioCtx.createBufferSource();
           src.buffer = ensureNoiseBuffer();
           src.loop = true;
@@ -3260,7 +3410,7 @@
           gain.gain.setValueAtTime(vol, t0);
           gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * 0.22), t0 + dur * 0.4);
           gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-          src.connect(filter).connect(gain).connect(audioOut());
+          src.connect(filter).connect(gain).connect(audioOut(cat));
           src.start(t0, Math.random() * 0.7);
           src.stop(t0 + dur + 0.02);
         }
@@ -3275,10 +3425,10 @@
           // fast, felt as much as heard. Plus a short stony knock in
           // the low-mids (kept brief so it never reads as a tone).
           beep((150 - s * 30) * rnd, 0.14 + s * 0.12, 'sine',
-               0.05 + g * 0.16, 0, 45);
+               0.05 + g * 0.16, 0, 45, 'impact');
           beep((260 - s * 70) * rnd, 0.06 + s * 0.04, 'triangle',
-               0.03 + g * 0.08, 0, 90);
-          if (s > 0.65) beep(72, 0.3 + s * 0.2, 'sine', 0.03 + g * 0.05, 0.01, 30);
+               0.03 + g * 0.08, 0, 90, 'impact');
+          if (s > 0.65) beep(72, 0.3 + s * 0.2, 'sine', 0.03 + g * 0.05, 0.01, 30, 'impact');
           // slab crack: 1-3 short stony snaps in the first ~60ms,
           // crack-crack, like the slab splitting under the hit.
           // Band-passed noise at 450-850 Hz with fast decay and high
@@ -3291,10 +3441,10 @@
             crackBurst(t + i * (0.016 + Math.random() * 0.014),
                        0.04 + s * 0.035, 'bandpass',
                        (520 + s * 280) * rnd * (1 - i * 0.16), 1.4,
-                       snapVol * (i === 0 ? 1 : (i === 1 ? 0.65 : 0.45)));
+                       snapVol * (i === 0 ? 1 : (i === 1 ? 0.65 : 0.45)), 'impact');
           }
           crackBurst(t, 0.06 + s * 0.05, 'lowpass',
-                     (600 + s * 250) * rnd, 0.8, 0.06 + g * 0.20);
+                     (600 + s * 250) * rnd, 0.8, 0.06 + g * 0.20, 'impact');
           // rumble: dark and short — ground settling, not a whoosh
           var rumbleDur = 0.14 + s * 0.34;
           var src = audioCtx.createBufferSource();
@@ -3309,7 +3459,7 @@
           gain.gain.setValueAtTime(0.0001, t);
           gain.gain.exponentialRampToValueAtTime(0.015 + g * 0.045, t + 0.015);
           gain.gain.exponentialRampToValueAtTime(0.0001, t + rumbleDur);
-          src.connect(filter).connect(gain).connect(audioOut());
+          src.connect(filter).connect(gain).connect(audioOut('impact'));
           src.start(t, Math.random() * 0.5);
           src.stop(t + rumbleDur + 0.03);
           // gravel crunch: many tiny stone ticks clustered right
@@ -3325,11 +3475,11 @@
                           (0.5 + Math.random() * 0.8);
             if (i % 3 === 2) {
               crackBurst(t + when, 0.012 + Math.random() * 0.02, 'lowpass',
-                         420 + Math.random() * 380, 0.9, tickVol);
+                         420 + Math.random() * 380, 0.9, tickVol, 'impact');
             } else {
               crackBurst(t + when, 0.010 + Math.random() * 0.02, 'bandpass',
                          (280 + Math.random() * 850) * (1 - frac * 0.4),
-                         2.5, tickVol);
+                         2.5, tickVol, 'impact');
             }
           }
           // hard landings: a few bigger rubble chunks thudding down
@@ -3337,7 +3487,7 @@
           if (s > 0.65) {
             for (i = 0; i < 3; i++) {
               beep((170 - i * 30) * rnd, 0.06, 'triangle',
-                   0.035 + g * 0.03, 0.08 + Math.random() * 0.22, 70);
+                   0.035 + g * 0.03, 0.08 + Math.random() * 0.22, 70, 'impact');
             }
           }
         }
@@ -3404,7 +3554,8 @@
         var cracks = [];
         var shockwaves = [];
         var lastThudAt = -10;
-        var shakeScale = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.35 : 1;
+        var shakeBase = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.35 : 1;
+        var shakeScale = shakeBase * settings.shake / 100;
         /* On large computer screens the world is scaled up a lot,
            so the same logical shake becomes a huge on-screen jump.
            resize() caps the drawn shake to ~36 screen px there;
@@ -3624,10 +3775,10 @@
           if (elapsed - lastBuzzAt < 0.25) return; // one buzz per landing
           lastBuzzAt = elapsed;
           var ms = Math.round(Math.min(140, (strength - 0.30) * 150) *
-                              (shakeScale < 1 ? 0.5 : 1));
+                              (shakeBase < 1 ? 0.5 : 1));
           try {
-            if (strength > 0.95) navigator.vibrate([ms, 50, Math.round(ms * 0.9)]);
-            else navigator.vibrate(ms);
+            if (strength > 0.95) userVibrate([ms, 50, Math.round(ms * 0.9)]);
+            else userVibrate(ms);
           } catch (e) { /* vibration is best-effort */ }
         }
         function onLand(peakY, impactVy, runSpeed) {
@@ -3819,6 +3970,7 @@
           gameScreen.hidden = false;
           overlay.hidden = true;
           overlayWardrobeBtn.hidden = true;
+          document.getElementById('pauseActions').hidden = true;
           hideCelebration();
           pauseLabel.textContent = 'Pause';
           resize();
@@ -3917,7 +4069,7 @@
           var prevBest = bossBestDamage;
           var banked = bankBossCoins();
           sfxExplosion(true);
-          if (canVibrate) { try { navigator.vibrate([90, 50, 90]); } catch (e) {} }
+          if (canVibrate) { try { userVibrate([90, 50, 90]); } catch (e) {} }
           explosions.push({ x: DINO_X + 28, y: GROUND_Y - dino.y - 26,
                             life: 0, maxLife: 0.5, scale: 1.25 });
           burst(DINO_X + 28, GROUND_Y - dino.y - 26, 22,
@@ -4107,7 +4259,7 @@
           drawPreviewDino(celebCanvas, data.animal, data.skin, 220, 160, 128, 72, true, null);
           confetti(W * 0.5, 70, 80);
           sfxFever();
-          if (canVibrate) { try { navigator.vibrate([60, 40, 90]); } catch (e) {} }
+          if (canVibrate) { try { userVibrate([60, 40, 90]); } catch (e) {} }
           try { celebCardEl.focus({ preventScroll: true }); }
           catch (e) { celebCardEl.focus(); }
         }
@@ -4345,7 +4497,7 @@
           fireTime = FIRE_DURATION;
           shake = Math.max(shake, 9 * shakeScale);
           floater(DINO_X + 86, GROUND_Y - dino.y - 92, '\uD83D\uDD25!', '#ff8c42', 19);
-          if (canVibrate) { try { navigator.vibrate(35); } catch (e) {} }
+          if (canVibrate) { try { userVibrate(35); } catch (e) {} }
           sfxFire();
         }
         /* Keep both Fire buttons (touch + desktop) showing the breath /
@@ -4382,6 +4534,7 @@
           }
         }
         function togglePause() {
+          if (settingsOpen()) { closeSettings(); return; }
           if (state === 'running') {
             state = 'paused';
             pauseLabel.textContent = 'Resume';
@@ -4389,10 +4542,13 @@
             restartBtn.hidden = true;
             overlayWardrobeBtn.hidden = true;
             overlaySub.innerHTML = '\u23F8 Paused';
+            document.getElementById('pauseActions').hidden = false;
             overlay.hidden = false;
+            stopGatlingWhir();
           } else if (state === 'paused') {
             state = 'running';
             pauseLabel.textContent = 'Pause';
+            document.getElementById('pauseActions').hidden = true;
             overlay.hidden = true;
           }
         }
@@ -4860,7 +5016,7 @@
           saveBossLocal();
           shake = Math.max(shake, 18 * shakeScale);
           sfxExplosion(true);
-          if (canVibrate) { try { navigator.vibrate([80, 40, 120]); } catch (e) {} }
+          if (canVibrate) { try { userVibrate([80, 40, 120]); } catch (e) {} }
           popFloater(boss.heliX, boss.heliY - 84, '💥 DOWN!', '#ffd23f', 32);
           confetti(boss.heliX, boss.heliY - 40, 30);
         }
@@ -5046,7 +5202,7 @@
             shockwaves.push({ x: ex, life: 0, delay: 0, maxLife: 0.45, strength: 0.9 });
           shake = Math.max(shake, 15 * shakeScale);
           sfxExplosion(false);
-          if (canVibrate) { try { navigator.vibrate(45); } catch (e) {} }
+          if (canVibrate) { try { userVibrate(45); } catch (e) {} }
           var cx = DINO_X + 27, cy = GROUND_Y - dino.y - 24;
           var db2 = dinoBox();
           /* damage only on a real overlap with the runner's box, so
@@ -5064,7 +5220,7 @@
             floater(cx, cy - 52, boss.hearts > 0 ? '💔 ' + boss.hearts : '💥',
                     '#ff5d73', 22);
             burst(cx, cy, 22, ['#ff5d73', '#ffffff', '#ffd23f'], 220, 520, 3.4);
-            if (canVibrate) { try { navigator.vibrate([70, 40, 70]); } catch (e) {} }
+            if (canVibrate) { try { userVibrate([70, 40, 70]); } catch (e) {} }
             if (boss.hearts <= 0) bossGameOver();
           } else if (dist < 64 && ey > db2.y - 26 && !boss.dead) {
             floater(cx, cy - 52, 'CLOSE!', '#4cc9f0', 16);
@@ -5606,7 +5762,7 @@
             wardrobeMsg.textContent = '\uD83C\uDF89 ' + animal.name + ' unlocked!';
             sfxFever();
             sfxAnimal(id);
-            if (canVibrate) { try { navigator.vibrate(40); } catch (e) {} }
+            if (canVibrate) { try { userVibrate(40); } catch (e) {} }
             updateWalletUI();
             drawAnimalPreviews();
             notifyOnline('animal-unlock', true);
@@ -5618,7 +5774,7 @@
           drawSkinPreviews();
           wardrobeMsg.textContent = '\u2713 ' + animal.name;
           sfxAnimal(id);
-          if (canVibrate) { try { navigator.vibrate(25); } catch (e) {} }
+          if (canVibrate) { try { userVibrate(25); } catch (e) {} }
           updateWalletUI();
           notifyOnline('animal-select', false);
         }
@@ -5955,7 +6111,7 @@
             saveBossLocal();
             if (msg) msg.textContent = '\uD83C\uDF89 ' + gun.name + '!';
             sfxFever();
-            if (canVibrate) { try { navigator.vibrate(40); } catch (e) {} }
+            if (canVibrate) { try { userVibrate(40); } catch (e) {} }
             notifyOnline('gun-unlock', true); // coins save via existing profile
           } else {
             var short = gun.price - walletCoins;
@@ -5994,7 +6150,7 @@
             if (wearingNow) equippedSkin = id;
             wardrobeMsg.textContent = '\uD83C\uDF89 ' + skin.name + '!';
             sfxFever();
-            if (canVibrate) { try { navigator.vibrate(40); } catch (e) {} }
+            if (canVibrate) { try { userVibrate(40); } catch (e) {} }
             notifyOnline('skin-unlock', true);
           } else {
             var short = skin.price - walletCoins;
@@ -6049,7 +6205,7 @@
           DINO_X = dinoX;
           GROUND_Y = groundY;
           feverBoost = 0;
-          dino.y = running && shakeScale >= 1 ? Math.abs(Math.sin(elapsed * 6)) * 3 : 0;
+          dino.y = running && shakeBase >= 1 ? Math.abs(Math.sin(elapsed * 6)) * 3 : 0;
           dino.vy = 0; dino.jumping = false; dino.ducking = false; dino.dead = false;
           dino.squash = 0; dino.wobble = 0; dino.dizzy = 0; dino.flipT = 1;
           dino.blinkTimer = running ? elapsed : 0;
@@ -10286,7 +10442,7 @@
           /* large screens: cap drawn shake at ~36 screen px so a
              hard landing stays a thump, not a headache */
           shakeCap = window.matchMedia('(orientation: landscape) and (min-width: 1200px) and (min-height: 600px)').matches
-            ? 36 / (rect.height / H) : 999;
+            ? (36 * Math.max(0.2, settings.shake / 100)) / (rect.height / H) : 999;
           var scale = canvas.width / W;
           ctx.setTransform(scale, 0, 0, scale, 0, (canvas.height - H * scale) / 2);
         }
@@ -10310,6 +10466,9 @@
           }
           // typing a player name must not start the game or jump
           var tag = e.target && e.target.tagName;
+          if (settingsOpen() && (e.code === 'Escape' || e.code === 'KeyP')) {
+            e.preventDefault(); closeSettings(); return;
+          }
           if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
             // Enter in the name gate submits its form (enterWithName)
             if (e.code === 'Enter' && e.target !== gateNameInput) e.target.blur();
@@ -10331,6 +10490,7 @@
             return;
           }
           if (state === 'menu') {
+            if (settingsOpen()) return;
             if (panelOpen()) {
               if (e.code === 'Escape') { e.preventDefault(); closePanels(); }
               return;
@@ -10539,6 +10699,90 @@
         document.getElementById('menuFullscreenBtn').addEventListener('click', toggleFullscreen);
 
 
+        /* ---------- ⚙️ settings panel ---------- */
+        var settingsPanel = document.getElementById('settingsPanel');
+        var settingsReturnTo = 'menu';
+        function settingsOpen() { return settingsPanel && !settingsPanel.hidden; }
+        var SETTING_ROWS = [
+          ['master', 'setMaster'], ['impact', 'setImpact'], ['shoot', 'setShoot'],
+          ['reward', 'setReward'], ['shake', 'setShake'], ['screen', 'setScreen']
+        ];
+        function refreshSettingsUI() {
+          SETTING_ROWS.forEach(function (row) {
+            var input = document.getElementById(row[1]);
+            var out = document.getElementById(row[1] + 'Val');
+            if (row[0] === 'screen') {
+              input.min = isDesktopPage() ? 70 : 80;
+              input.max = isDesktopPage() ? 130 : 100;
+            }
+            input.value = settings[row[0]];
+            out.textContent = settings[row[0]] + '%';
+          });
+        }
+        var lastPreviewAt = 0;
+        function previewSetting(key) {
+          var now = Date.now();
+          if (now - lastPreviewAt < 160) return;
+          lastPreviewAt = now;
+          ensureAudio();
+          if (key === 'impact') sfxSmash();
+          else if (key === 'shoot') sfxGun('mp5', 0);
+          else if (key === 'shake') { shake = Math.max(shake, 16 * shakeScale); }
+          else if (key !== 'screen') sfxCoin(2);
+        }
+        function openSettings(from) {
+          settingsReturnTo = from || (state === 'paused' ? 'pause' : 'menu');
+          refreshSettingsUI();
+          settingsPanel.hidden = false;
+          var closeBtn = document.getElementById('settingsCloseBtn');
+          try { closeBtn.focus({ preventScroll: true }); } catch (e) { closeBtn.focus(); }
+        }
+        function closeSettings() {
+          settingsPanel.hidden = true;
+          /* game stays paused / menu stays put — just reveal what
+             was underneath */
+          if (settingsReturnTo === 'pause' && state === 'paused') {
+            overlay.hidden = false;
+          }
+        }
+        SETTING_ROWS.forEach(function (row) {
+          var input = document.getElementById(row[1]);
+          input.addEventListener('input', function () {
+            settings[row[0]] = Number(input.value);
+            document.getElementById(row[1] + 'Val').textContent = input.value + '%';
+            saveSettings();
+            applySettings();
+            previewSetting(row[0]);
+          });
+        });
+        document.getElementById('settingsCloseBtn').addEventListener('click', function () {
+          ensureAudio(); closeSettings();
+        });
+        document.getElementById('settingsResetBtn').addEventListener('click', function () {
+          ensureAudio();
+          for (var k in SETTINGS_DEFAULTS) settings[k] = SETTINGS_DEFAULTS[k];
+          saveSettings(); applySettings(); refreshSettingsUI(); sfxCoin(2);
+        });
+        settingsPanel.addEventListener('pointerdown', function (e) {
+          if (e.target === settingsPanel) closeSettings();
+        });
+        document.getElementById('menuSettingsBtn').addEventListener('click', function () {
+          ensureAudio(); openSettings('menu');
+        });
+        document.getElementById('pauseSettingsBtn').addEventListener('click', function () {
+          ensureAudio(); openSettings('pause');
+        });
+        document.getElementById('pauseContinueBtn').addEventListener('click', function () {
+          ensureAudio(); togglePause(); canvas.focus();
+        });
+        document.getElementById('pauseHomeBtn').addEventListener('click', function () {
+          ensureAudio();
+          document.getElementById('pauseActions').hidden = true;
+          stopGatlingWhir();
+          quitToMenu(); // banks coins / boss pts, back to home menu
+        });
+        applySettings();
+
         /* ---------- bridge for the Firebase online module ---------- */
         window.JumpingDino = {
           hooks: onlineHooks,
@@ -10547,6 +10791,12 @@
           animalName: function (id) { return animalById(id).name; },
           skinName: function (id) { return skinById(id).name; },
           currentName: currentPlayerName,
+          settings: function () {
+            return { values: Object.assign({}, settings), shakeScale: shakeScale,
+              buses: audioBuses ? { impact: audioBuses.impact.gain.value,
+                shoot: audioBuses.shoot.gain.value, reward: audioBuses.reward.gain.value,
+                master: audioMaster ? audioMaster.gain.value : null } : null };
+          },
           gateName: gateName,
           getState: function () {
             return {
