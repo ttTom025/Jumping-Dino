@@ -3800,7 +3800,7 @@
                          y - 24 + (Math.random() - 0.5) * 8,
                          '-' + dmg, tier.color, tier.size, {
             pop: true, arc: true, maxLife: crit ? 1.25 : 1.05,
-            vx: (Math.random() - 0.5) * 130 + 30,
+            vx: (Math.random() - 0.5) * 130 + (isShipChase() ? -30 : 30),
             vy: -(152 + Math.random() * 58 + Math.min(42, dmg * 1.1)),
             grav: 540,
             rot: (Math.random() - 0.5) * 0.22,
@@ -3830,8 +3830,8 @@
             vx: 0, vy: -16, grav: 0, rot: 0, vr: 0
           });
         }
-        function showBanner(title, sub) {
-          banner = { title: title, sub: sub || '', start: elapsed, until: elapsed + 2.3 };
+        function showBanner(title, sub, dur) {
+          banner = { title: title, sub: sub || '', start: elapsed, until: elapsed + (dur || 2.3) };
         }
         function chargeFever(amount) {
           if (feverTime > 0) { feverTime = Math.min(7.5, feverTime + amount * 0.02); return; }
@@ -4120,7 +4120,8 @@
             combo: 0, comboT: 0, bestCombo: 0, comboPop: 0,
             comboCoins: 0, crits: 0, forceCrit: false, lastCritPop: 0,
             nextMile: 500, flinch: 0, heartPulse: 0,
-            heartT: 19 + Math.random() * 5, heartSpawned: false
+            heartT: 19 + Math.random() * 5, heartSpawned: false,
+            planks: [], plankT: 0.25, sprayT: 0
           };
           pickups = [];
           state = 'running';
@@ -4139,7 +4140,10 @@
           boss.heliY = boss.heliTargetY = bossEnemyBaseY();
           updateWalletUI();
           showBanner(cfg.icon + ' ' + cfg.name.toUpperCase(),
-                     'Lv' + level + ' · ❤️ ' + cfg.hp + ' · ×' + cfg.mult + ' pts · J 🔫 · F 🔥');
+                     cfg.id === 'ship'
+                       ? 'Lv3 · ❤️ ' + cfg.hp + ' · ×4 pts · 🏃 Run! Shoot back! J 🔫 · F 🔥'
+                       : 'Lv' + level + ' · ❤️ ' + cfg.hp + ' · ×' + cfg.mult + ' pts · J 🔫 · F 🔥',
+                     cfg.id === 'ship' ? 1.6 : 2.3);
           return true;
         }
         function bankBossCoins() {
@@ -4574,6 +4578,12 @@
         /* ---------- fire breath ---------- */
         function mouthPos() {
           var bottom = GROUND_Y - dino.y;
+          if (isShipChase()) {
+            /* Lv3 chase: head turned back over the shoulder, flame
+               streams LEFT at the pursuing ship and its shells */
+            if (dino.ducking && !dino.jumping) return { x: DINO_X + 18, y: bottom - 26 };
+            return { x: DINO_X + 14, y: bottom - (equippedAnimal === 'elephant' ? 30 : 40) };
+          }
           if (equippedAnimal !== 'dinosaur') {
             if (dino.ducking && !dino.jumping) return { x: DINO_X + 66, y: bottom - 21 };
             return { x: DINO_X + (equippedAnimal === 'capybara' ? 62 : equippedAnimal === 'elephant' ? 68 : 59), y: bottom - (equippedAnimal === 'elephant' ? 30 : 34) };
@@ -4595,7 +4605,7 @@
           if (fireCooldown > 0) {
             if (elapsed - lastFireHintAt > 1.2) {
               lastFireHintAt = elapsed;
-              floater(DINO_X + 52, GROUND_Y - dino.y - 84,
+              floater(DINO_X + (isShipChase() ? 10 : 52), GROUND_Y - dino.y - 84,
                       '\uD83D\uDD25 ' + Math.ceil(fireCooldown) + 's', '#ffb27a', 15);
               beep(220, 0.09, 'square', 0.025, 0, 160);
             }
@@ -4603,7 +4613,7 @@
           }
           fireTime = FIRE_DURATION;
           shake = Math.max(shake, 9 * shakeScale);
-          floater(DINO_X + 86, GROUND_Y - dino.y - 92, '\uD83D\uDD25!', '#ff8c42', 19);
+          floater(DINO_X + (isShipChase() ? -6 : 86), GROUND_Y - dino.y - 92, '\uD83D\uDD25!', '#ff8c42', 19);
           if (canVibrate) { try { userVibrate(35); } catch (e) {} }
           sfxFire();
         }
@@ -4871,9 +4881,10 @@
                 fireParticleTimer += 0.016;
                 var mpb = mouthPos();
                 var spreadb = (Math.random() - 0.5) * 2;
+                var chaseDir = isShipChase() ? -1 : 1;
                 effects.push({
-                  x: mpb.x + Math.random() * 30, y: mpb.y + spreadb * 7,
-                  vx: 300 + Math.random() * 340, vy: spreadb * 120 - 26,
+                  x: mpb.x + chaseDir * Math.random() * 30, y: mpb.y + spreadb * 7,
+                  vx: chaseDir * (300 + Math.random() * 340), vy: spreadb * 120 - 26,
                   life: 0, maxLife: 0.34 + Math.random() * 0.3,
                   r: 3 + Math.random() * 5.5,
                   color: ['#ffd23f', '#ff8c42', '#f2542d', '#fff3b0'][Math.floor(Math.random() * 4)],
@@ -5027,10 +5038,26 @@
            portrait phones shrink the big vehicles so bombs still
            have fair travel distance */
         function enemyScale() { return W < 560 ? 0.74 : 1; }
+        /* Lv3 ship chase (2026-12-21): positions REVERSED — the ship
+           pursues from the LEFT in the water, the runner flees RIGHT
+           along a breaking bridge, gun + flame pointing back left.
+           Car/heli keep the classic enemy-on-the-right layout. */
+        function isShipChase() {
+          return gameMode === 'boss' && !!boss && boss.cfg.id === 'ship';
+        }
+        function chaseDinoX() {
+          return Math.max(W * 0.60, W - (isPortrait ? 140 : 150));
+        }
+        function bridgeBreakX() {
+          if (!boss) return W * 0.4;
+          var bx = boss.heliX + boss.cfg.drawW * enemyScale() / 2 + 18 +
+                   Math.sin(elapsed * 0.9) * 6;
+          return Math.min(bx, DINO_X - 78);
+        }
         function bossEnemyBaseX() {
           if (!boss) return W * 0.68;
           if (boss.cfg.id === 'ship')
-            return Math.min(W - 102 * enemyScale(), Math.max(W * 0.72, DINO_X + 310));
+            return 124 * enemyScale(); // left side, chasing (see above)
           if (boss.cfg.id === 'car')
             return Math.min(W - 84 * enemyScale(), Math.max(W * 0.70, DINO_X + 285));
           /* helicopter: same further-right perch as the car */
@@ -5039,9 +5066,14 @@
         function bossEnemyBaseY() {
           if (!boss || boss.cfg.id === 'heli') return GROUND_Y - 69;
           if (boss.cfg.id === 'car') return GROUND_Y - 34 * enemyScale();
-          return GROUND_Y - 38 * enemyScale(); // ship hull on the waterline
+          return GROUND_Y + 30 - 50 * enemyScale(); // ship hull IN the water, below the bridge deck
         }
-        function bossMuzzleX() { return boss.heliX + boss.cfg.muzzleDX * enemyScale(); }
+        function bossMuzzleX() {
+          /* ship cannons point RIGHT at the fleeing runner */
+          return isShipChase()
+            ? boss.heliX - boss.cfg.muzzleDX * enemyScale()
+            : boss.heliX + boss.cfg.muzzleDX * enemyScale();
+        }
         function bossMuzzleY(lane) {
           return boss.cfg.id === 'heli' ? boss.heliY + 25 : bombLaneY(lane);
         }
@@ -5056,7 +5088,8 @@
         function fireBomb(lane) {
           var startX = bossMuzzleX();
           var startY = bossMuzzleY(lane);
-          var dist = Math.max(120, startX - (DINO_X + 27));
+          var dist = Math.max(120, isShipChase() ? (DINO_X + 27) - startX
+                                                 : startX - (DINO_X + 27));
           /* per-vehicle bomb speed, faster each phase; the aim
              telegraph before firing is the warning time. The ship's
              shells are the fastest by far. */
@@ -5064,16 +5097,20 @@
           var travel = Math.max(boss.cfg.travelMin, Math.min(boss.cfg.travelCap, dist / spd));
           bombs.push({
             x: startX, y: startY, laneY: bombLaneY(lane), lane: lane,
-            vx: -dist / travel, vy: 0, rot: 0, trailT: 0
+            vx: (isShipChase() ? 1 : -1) * dist / travel, vy: 0, rot: 0, trailT: 0
           });
           boss.heliMuzzle = 0.09;
           boss.muzzleLaneY = startY;
           beep(boss.cfg.id === 'ship' ? 110 : 150, 0.16, 'triangle', 0.055, 0, 62);
-          burst(startX - 6, startY, 7,
+          burst(startX + (isShipChase() ? 6 : -6), startY, 7,
                 ['#ffd23f', '#ff8c42', 'rgba(120,128,140,0.8)'], 120, 60, 3);
         }
         function gunPos() {
           var bottom = GROUND_Y - dino.y;
+          if (isShipChase()) {
+            if (dino.ducking && !dino.jumping) return { x: DINO_X + 24, y: bottom - 24 };
+            return { x: DINO_X + 16, y: bottom - 34 };
+          }
           if (dino.ducking && !dino.jumping) return { x: DINO_X + 58, y: bottom - 24 };
           return { x: DINO_X + 46, y: bottom - 34 };
         }
@@ -5151,7 +5188,55 @@
           document.getElementById('bossResults').hidden = false;
           updateBossMenu();
         }
+        /* Bridge planks torn off behind the runner: they tumble into
+           the sea with a splash. Spawning stops once the ship is
+           beaten (bridge stops breaking); falling ones finish. */
+        function updateBridgePlanks(dt, spawn) {
+          if (!boss || !boss.planks) return;
+          if (spawn && isShipChase()) {
+            boss.plankT -= dt;
+            if (boss.plankT <= 0) {
+              boss.plankT = 0.38 + Math.random() * 0.3;
+              boss.planks.push({
+                x: bridgeBreakX() - 4 - Math.random() * 16,
+                y: GROUND_Y + 2, vx: -26 - Math.random() * 30,
+                vy: 10 + Math.random() * 30,
+                rot: (Math.random() - 0.5) * 0.5,
+                vr: (Math.random() - 0.5) * 5,
+                w: 30 + Math.random() * 22
+              });
+              if (boss.planks.length > 14) boss.planks.splice(0, boss.planks.length - 14);
+            }
+            /* bow spray where the hull smashes through the sea */
+            boss.sprayT -= dt;
+            if (boss.sprayT <= 0) {
+              boss.sprayT = 0.07;
+              effects.push({
+                x: boss.heliX + boss.cfg.drawW * enemyScale() / 2 - 6,
+                y: GROUND_Y + 26,
+                vx: 40 + Math.random() * 70, vy: -70 - Math.random() * 80,
+                life: 0, maxLife: 0.4 + Math.random() * 0.25,
+                r: 2.4 + Math.random() * 3,
+                color: 'rgba(255,255,255,0.85)', grav: 620, rect: false, rot: 0
+              });
+            }
+          }
+          for (var i = boss.planks.length - 1; i >= 0; i--) {
+            var pl = boss.planks[i];
+            pl.vy += 540 * dt;
+            pl.x += pl.vx * dt;
+            pl.y += pl.vy * dt;
+            pl.rot += pl.vr * dt;
+            if (pl.y >= GROUND_Y + 30) {
+              boss.planks.splice(i, 1);
+              burst(pl.x, GROUND_Y + 30, 10,
+                    ['#ffffff', '#aee9ff', '#4cc9f0'], 120, 420, 2.8);
+              shockwaves.push({ x: pl.x, life: 0, delay: 0, maxLife: 0.4, strength: 0.55 });
+            }
+          }
+        }
         function updateBossCrash(dt) {
+          updateBridgePlanks(dt, false); // no new breaks once beaten
           boss.crashT += dt;
           boss.crashFxT -= dt;
           if (boss.crashFxT <= 0 && boss.crashT < 2.3) {
@@ -5195,13 +5280,13 @@
           if (!boss || !boss.win) return 0;
           var p = crashProgress();
           if (boss.cfg.id === 'heli') return -0.95 * p + Math.sin(boss.crashT * 16) * 0.08 * (1 - p);
-          if (boss.cfg.id === 'ship') return -0.24 * p; // bow (left) goes down
+          if (boss.cfg.id === 'ship') return 0.24 * p; // bow (right, chasing) goes down as it sinks
           return -0.55 * p;
         }
         function crashDX() {
           if (!boss || !boss.win) return 0;
           var p = crashProgress();
-          return boss.cfg.id === 'heli' ? -46 * p : boss.cfg.id === 'car' ? 18 * p : 12 * p;
+          return boss.cfg.id === 'heli' ? -46 * p : boss.cfg.id === 'car' ? 18 * p : -20 * p; // ship falls behind
         }
         function startReload() {
           var gun = gunById(equippedGun);
@@ -5256,7 +5341,7 @@
             boss.shotT = 0.28;
             startReload();
             if (boss.reserve <= 0) {
-              floater(DINO_X + 60, GROUND_Y - dino.y - 92, 'NO AMMO!', '#ff5d73', 18);
+              floater(DINO_X + (isShipChase() ? 8 : 60), GROUND_Y - dino.y - 92, 'NO AMMO!', '#ff5d73', 18);
             }
             return;
           }
@@ -5290,8 +5375,9 @@
             shake = Math.max(shake, (1.7 + boss.spin * 2.7) *
                           (gun.id === 'gatlingx' ? 1.25 : 1) * shakeScale);
             effects.push({
-              x: gp.x + 6, y: gp.y + 8,
-              vx: -46 - Math.random() * 55, vy: -95 - Math.random() * 70,
+              x: gp.x + (isShipChase() ? -6 : 6), y: gp.y + 8,
+              vx: (isShipChase() ? 1 : -1) * (46 + Math.random() * 55),
+              vy: -95 - Math.random() * 70,
               life: 0, maxLife: 0.65 + Math.random() * 0.3, r: 2.3,
               color: gun.id === 'gatlingx' ? '#4cc9f0' : '#e8b23a', grav: 920, rect: true,
               rot: Math.random() * Math.PI, bounce: true
@@ -5389,8 +5475,10 @@
           } else if (boss.cfg.id === 'ship') {
             /* military ship: huge, barely moves, bobs on the water
                (gentle sway, scaled so the hull stays on screen) */
-            boss.heliX = bossEnemyBaseX() + Math.sin(boss.time * 0.35) * 7 * enemyScale();
+            boss.heliX = Math.max(boss.cfg.drawW * enemyScale() / 2 + 2,
+              bossEnemyBaseX() + Math.sin(boss.time * 0.35) * 7 * enemyScale());
             boss.heliY = bossEnemyBaseY() + Math.sin(boss.time * 1.1) * 3;
+            updateBridgePlanks(dt, true);
           }
           /* helicopter movement: LOW hover, skids near the ground.
              It rises to shoot high, sinks to shoot low: its resting
@@ -5453,7 +5541,7 @@
             bu.life += dt;
             bu.x += bu.vx * dt;
             bu.y += bu.vy * dt;
-            if (bu.x > W + 40 || bu.y < -40 || bu.y > GROUND_Y + 10 || bu.life > 1.6) {
+            if (bu.x > W + 40 || bu.x < -40 || bu.y < -40 || bu.y > GROUND_Y + 10 || bu.life > 1.6) {
               bullets.splice(i, 1);
               continue;
             }
@@ -5564,7 +5652,7 @@
             var reachF = flameReach();
             for (i = bombs.length - 1; i >= 0; i--) {
               var fb = bombs[i];
-              var alongF = (fb.x - mpF.x) / reachF;
+              var alongF = (isShipChase() ? mpF.x - fb.x : fb.x - mpF.x) / reachF;
               var coneHalfF = 14 + 64 * Math.max(0, Math.min(1, alongF));
               if (alongF > -0.05 && alongF < 1.05 &&
                   Math.abs(fb.y - mpF.y) < coneHalfF + 10) {
@@ -5577,8 +5665,11 @@
                 if (boss.burnSfxT <= 0) { boss.burnSfxT = 0.18; sfxBurn(); }
               }
             }
-            var enemyLeft = boss.heliX - boss.cfg.hitW * enemyScale();
-            if (mpF.x + reachF >= enemyLeft &&
+            var enemyLeft = isShipChase()
+              ? boss.heliX + boss.cfg.hitW * enemyScale()
+              : boss.heliX - boss.cfg.hitW * enemyScale();
+            if ((isShipChase() ? mpF.x - reachF <= enemyLeft
+                               : mpF.x + reachF >= enemyLeft) &&
                 Math.abs(mpF.y - boss.heliY) < boss.cfg.hitH * enemyScale() + 44) {
               boss.fireDmgAcc += 90 * dt; // ~270 over a full breath
               boss.fireFloaterT -= dt;
@@ -5588,7 +5679,7 @@
                 boss.hitFlash = Math.max(boss.hitFlash, 0.06);
                 if (boss.fireFloaterT <= 0) {
                   boss.fireFloaterT = 0.5;
-                  damageFloater(enemyLeft + 16, boss.heliY - 30, 45, false);
+                  damageFloater(enemyLeft + (isShipChase() ? -16 : 16), boss.heliY - 30, 45, false);
                 }
                 applyBossDamage(fireDealt, enemyLeft, boss.heliY);
                 if (boss.win) return;
@@ -5606,8 +5697,10 @@
             if (bo.trailT <= 0) {
               bo.trailT = 0.035;
               effects.push({
-                x: bo.x + 20, y: bo.y + (Math.random() - 0.5) * 6,
-                vx: 60 + Math.random() * 50, vy: -14 - Math.random() * 26,
+                x: bo.x + (isShipChase() ? -20 : 20),
+                y: bo.y + (Math.random() - 0.5) * 6,
+                vx: (isShipChase() ? -1 : 1) * (60 + Math.random() * 50),
+                vy: -14 - Math.random() * 26,
                 life: 0, maxLife: 0.42 + Math.random() * 0.25,
                 r: 2.6 + Math.random() * 3.2,
                 color: Math.random() < 0.4 ? 'rgba(255,140,66,0.75)'
@@ -5617,7 +5710,7 @@
             }
             var direct = bo.x + 15 > db.x && bo.x - 15 < db.x + db.w &&
                          bo.y + 9 > db.y && bo.y - 9 < db.y + db.h;
-            if (direct || bo.x < -26 || bo.y >= GROUND_Y - 6) {
+            if (direct || bo.x < -26 || bo.x > W + 26 || bo.y >= GROUND_Y - 6) {
               bombs.splice(i, 1);
               explodeBomb(bo, direct);
               if (boss.dead) return;
@@ -5640,7 +5733,9 @@
           if (boss.heartT <= 0) {
             var heartOnScreen = pickups.some(function (q) { return q.heart; });
             var bombNear = bombs.some(function (b) {
-              return b.x > DINO_X - 30 && b.x < DINO_X + 210;
+              return isShipChase()
+                ? b.x > DINO_X - 260 && b.x < DINO_X + 80
+                : b.x > DINO_X - 30 && b.x < DINO_X + 210;
             });
             if (heartOnScreen || bombNear) {
               boss.heartT = 1; // retry shortly, keep it fair
@@ -5658,7 +5753,9 @@
           }
           for (i = pickups.length - 1; i >= 0; i--) {
             var pk = pickups[i];
-            pk.x -= runSpeed * dt;
+            /* chase: supplies float in from ahead (right) at a
+               gentler pace so the runner can time the grab */
+            pk.x -= (isShipChase() ? 195 : runSpeed) * dt;
             if (pk.x < -40) { pickups.splice(i, 1); continue; }
             var py = GROUND_Y - pk.h + Math.sin(elapsed * 3.2 + pk.phase) * 4;
             if (pk.x > db.x - 14 && pk.x < db.x + db.w + 14 &&
@@ -8719,19 +8816,20 @@
           if (fireTime <= 0 || state !== 'running') return;
           var mp = mouthPos();
           var reach = flameReach();
+          var fDir = isShipChase() ? -1 : 1;
           var tongues = FLAME_TONGUES;
           ctx.save();
           ctx.lineJoin = 'round';
           for (var t = 0; t < tongues.length; t++) {
             var tg = tongues[t];
-            var tipX = mp.x + reach * tg.len;
+            var tipX = mp.x + fDir * reach * tg.len;
             var tipY = mp.y + Math.sin(elapsed * 23 + tg.wob) * 13 * tg.len - 6 * tg.len;
             var half = tg.half * (0.85 + 0.15 * Math.sin(elapsed * 31 + tg.wob * 2));
             ctx.fillStyle = tg.col;
             ctx.beginPath();
-            ctx.moveTo(mp.x - 4, mp.y - 5);
-            ctx.quadraticCurveTo(mp.x + reach * tg.len * 0.45, mp.y - half, tipX, tipY);
-            ctx.quadraticCurveTo(mp.x + reach * tg.len * 0.45, mp.y + half, mp.x - 4, mp.y + 5);
+            ctx.moveTo(mp.x - fDir * 4, mp.y - 5);
+            ctx.quadraticCurveTo(mp.x + fDir * reach * tg.len * 0.45, mp.y - half, tipX, tipY);
+            ctx.quadraticCurveTo(mp.x + fDir * reach * tg.len * 0.45, mp.y + half, mp.x - fDir * 4, mp.y + 5);
             ctx.closePath();
             ctx.fill();
           }
@@ -9266,6 +9364,76 @@
           spriteCache[key] = c;
           return c;
         }
+        /* Lv3 chase set dressing, pre-baked at loading: scrolling
+           sea tile, bridge deck plank tile, falling plank. */
+        function waterSprite() {
+          if (spriteCache.chaseWater) return spriteCache.chaseWater;
+          var c = makeCanvas(512, 192), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          var grad = g.createLinearGradient(0, 0, 0, 96);
+          grad.addColorStop(0, '#2e8fc7');
+          grad.addColorStop(0.35, '#1d6fa8');
+          grad.addColorStop(1, '#0f4a78');
+          g.fillStyle = grad; g.fillRect(0, 0, 256, 96);
+          g.lineCap = 'round';
+          for (var i = 0; i < 26; i++) {
+            var wx = (i * 67) % 256, wy = 8 + (i * 29) % 80;
+            var wl = 16 + (i * 13) % 30;
+            g.strokeStyle = i % 3 ? 'rgba(255,255,255,0.35)' : 'rgba(174,233,255,0.55)';
+            g.lineWidth = 2.2;
+            g.beginPath();
+            g.moveTo(wx - wl / 2, wy);
+            g.quadraticCurveTo(wx, wy - 3.5, wx + wl / 2, wy);
+            g.stroke();
+            /* wrap twin so the tile scrolls seamlessly */
+            g.beginPath();
+            g.moveTo(wx - wl / 2 - 256, wy);
+            g.quadraticCurveTo(wx - 256, wy - 3.5, wx + wl / 2 - 256, wy);
+            g.stroke();
+            g.beginPath();
+            g.moveTo(wx - wl / 2 + 256, wy);
+            g.quadraticCurveTo(wx + 256, wy - 3.5, wx + wl / 2 + 256, wy);
+            g.stroke();
+          }
+          spriteCache.chaseWater = c;
+          return c;
+        }
+        function bridgeDeckSprite() {
+          if (spriteCache.bridgeDeck) return spriteCache.bridgeDeck;
+          var c = makeCanvas(256, 44), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          /* deck planks (128 wide tile, 4 planks) + edge beam */
+          for (var i = 0; i < 4; i++) {
+            g.fillStyle = i % 2 ? '#a9713d' : '#b97f47';
+            g.fillRect(i * 32, 0, 32, 13);
+            g.strokeStyle = 'rgba(70,42,18,0.65)'; g.lineWidth = 1.6;
+            g.strokeRect(i * 32 + 0.8, 0.8, 30.4, 11.4);
+            g.strokeStyle = 'rgba(70,42,18,0.35)'; g.lineWidth = 1.2;
+            g.beginPath();
+            g.moveTo(i * 32 + 5, 4 + (i % 3)); g.lineTo(i * 32 + 27, 4 + (i % 3));
+            g.moveTo(i * 32 + 5, 9 - (i % 2)); g.lineTo(i * 32 + 27, 9 - (i % 2));
+            g.stroke();
+            g.fillStyle = '#5d3a22';
+            g.beginPath(); g.arc(i * 32 + 6, 6.5, 1.7, 0, Math.PI * 2); g.fill();
+            g.beginPath(); g.arc(i * 32 + 26, 6.5, 1.7, 0, Math.PI * 2); g.fill();
+          }
+          g.fillStyle = '#7c4f27'; g.fillRect(0, 13, 128, 9);
+          g.fillStyle = 'rgba(255,220,170,0.5)'; g.fillRect(0, 0, 128, 2.4);
+          spriteCache.bridgeDeck = c;
+          return c;
+        }
+        function plankSprite() {
+          if (spriteCache.bridgePlank) return spriteCache.bridgePlank;
+          var c = makeCanvas(128, 24), g = c.getContext('2d');
+          g.setTransform(2, 0, 0, 2, 0, 0);
+          g.fillStyle = '#b97f47'; g.fillRect(0, 2, 64, 8);
+          g.strokeStyle = 'rgba(70,42,18,0.7)'; g.lineWidth = 1.6;
+          g.strokeRect(0.8, 2.8, 62.4, 6.4);
+          g.strokeStyle = 'rgba(70,42,18,0.4)'; g.lineWidth = 1.2;
+          g.beginPath(); g.moveTo(6, 6); g.lineTo(58, 6); g.stroke();
+          spriteCache.bridgePlank = c;
+          return c;
+        }
         function enemySprite() {
           var frac = boss.damage / boss.maxHp;
           var tier = frac > 0.65 ? 2 : frac > 0.32 ? 1 : 0;
@@ -9736,9 +9904,10 @@
             }
           }
           bombSprite(); ammoSprite();
+          waterSprite(); bridgeDeckSprite(); plankSprite();
           GUNS.forEach(function (gun) { gunSprite(gun.id); });
           prepareFxSprites();
-          bakeStats.bossSprites = 72 + 2 + GUNS.length + GATLING_FRAMES - 1;
+          bakeStats.bossSprites = 72 + 5 + GUNS.length + GATLING_FRAMES - 1;
         }
 
         function prepareCommonSprites() {
@@ -9792,8 +9961,9 @@
             })(tier);
           }
           tasks.push(function () { bombSprite(); ammoSprite(); });
+          tasks.push(function () { waterSprite(); bridgeDeckSprite(); plankSprite(); });
           GUNS.forEach(function (gun) { tasks.push(function () { gunSprite(gun.id); }); });
-          tasks.push(function () { prepareFxSprites(); bakeStats.bossSprites = 72 + 2 + GUNS.length + GATLING_FRAMES - 1; });
+          tasks.push(function () { prepareFxSprites(); bakeStats.bossSprites = 72 + 5 + GUNS.length + GATLING_FRAMES - 1; });
         }
 
         /* ---------- loading screen: bake everything up front ---------- */
@@ -9868,6 +10038,103 @@
         }
 
         var skyGradCache = {}; var feverGradCache = {};
+        /* Lv3 chase scenery: open sea below, a wooden bridge the
+           runner flees along, its broken end crumbling behind into
+           the water where the ship is smashing through. Everything
+           scrolls with groundOffset so the chase feels fast. */
+        function drawShipChaseScene() {
+          var horizon = GROUND_Y + 24;
+          var breakX = bridgeBreakX();
+          var i, x;
+          // sea: baked wave tile, two rows, scrolling
+          ctx.fillStyle = '#155e8f';
+          ctx.fillRect(-56, horizon, W + 112, H - horizon + 56);
+          var wSpr = waterSprite();
+          var wOff = -((groundOffset * 1.12) % 256);
+          for (var wy = horizon; wy < H + 56; wy += 92) {
+            for (x = wOff - 256; x < W + 56; x += 256) {
+              ctx.drawImage(wSpr, x, wy, 256, 96);
+            }
+          }
+          ctx.fillStyle = 'rgba(255,255,255,0.75)';
+          ctx.fillRect(-56, horizon - 1.5, W + 112, 3);
+          // bridge supports standing in the sea (scrolling)
+          ctx.fillStyle = '#5d3a22';
+          var supOff = -(groundOffset % 190);
+          for (x = supOff - 190; x < W + 60; x += 190) {
+            if (x < breakX + 26) continue;
+            ctx.beginPath();
+            ctx.moveTo(x - 9, GROUND_Y + 16);
+            ctx.lineTo(x + 9, GROUND_Y + 16);
+            ctx.lineTo(x + 13, horizon + 58);
+            ctx.lineTo(x - 13, horizon + 58);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = 'rgba(70,42,18,0.8)'; ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(x - 11, horizon + 52); ctx.lineTo(x + 11, GROUND_Y + 20);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.55)';
+            ctx.beginPath();
+            ctx.ellipse(x, horizon + 30, 20, 3.4, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#5d3a22';
+          }
+          // rails behind the runner (posts scroll, rails run to the break)
+          ctx.strokeStyle = '#7c4f27'; ctx.lineCap = 'round';
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(breakX, GROUND_Y - 31); ctx.lineTo(W + 56, GROUND_Y - 31);
+          ctx.moveTo(breakX, GROUND_Y - 17); ctx.lineTo(W + 56, GROUND_Y - 17);
+          ctx.stroke();
+          ctx.fillStyle = '#6b4423';
+          var postOff = -(groundOffset % 46);
+          for (x = postOff - 46; x < W + 56; x += 46) {
+            if (x < breakX + 4) continue;
+            ctx.fillRect(x - 2.5, GROUND_Y - 34, 5, 34);
+          }
+          // deck: baked plank tile, clipped at the broken end
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(breakX, GROUND_Y - 2, W - breakX + 56, 28);
+          ctx.clip();
+          var dSpr = bridgeDeckSprite();
+          var dOff = -(groundOffset % 128);
+          for (x = dOff - 128; x < W + 56; x += 128) {
+            ctx.drawImage(dSpr, x, GROUND_Y, 128, 22);
+          }
+          // cracks racing ahead of the break
+          ctx.strokeStyle = 'rgba(46,28,12,0.85)'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(breakX + 6, GROUND_Y + 3);
+          ctx.lineTo(breakX + 30, GROUND_Y + 8);
+          ctx.lineTo(breakX + 52, GROUND_Y + 4);
+          ctx.lineTo(breakX + 84, GROUND_Y + 10);
+          ctx.moveTo(breakX + 30, GROUND_Y + 8);
+          ctx.lineTo(breakX + 44, GROUND_Y + 14);
+          ctx.stroke();
+          ctx.restore();
+          // jagged broken end: snapped planks tilting into the sea
+          var pSpr = plankSprite();
+          for (i = 0; i < 3; i++) {
+            ctx.save();
+            ctx.translate(breakX + 8 - i * 7, GROUND_Y + 4 + i * 5);
+            ctx.rotate(0.35 + i * 0.30 + Math.sin(elapsed * 7 + i * 2) * 0.05);
+            ctx.drawImage(pSpr, -34, -6, 52, 12);
+            ctx.restore();
+          }
+          // planks already torn off, tumbling to a splash
+          if (boss && boss.planks) {
+            for (i = 0; i < boss.planks.length; i++) {
+              var pl = boss.planks[i];
+              ctx.save();
+              ctx.translate(pl.x, pl.y);
+              ctx.rotate(pl.rot);
+              ctx.drawImage(pSpr, -pl.w / 2, -6, pl.w, 12);
+              ctx.restore();
+            }
+          }
+        }
+
         function draw() {
           var sb = sceneBlend();
           var sc = blendedScene(sb);
@@ -9963,6 +10230,10 @@
             ctx.restore();
           }
 
+          if (isShipChase()) {
+            /* Lv3: sea + breaking bridge instead of the world tour */
+            drawShipChaseScene();
+          } else {
           // parallax landmarks: far layer crawls, mid layer drifts,
           // both crossfade into the next destination
           paintLayer(sb.cur.key, 'far', 0.10, sc, 1 - sb.blend);
@@ -9984,6 +10255,7 @@
             if (px2 < W + 10) ctx.fillRect(px2, GROUND_Y + p.dy, p.w, 2.4);
           }
           ctx.restore();
+          }
 
           // drifting petals / snow / sand motes, tinted per destination
           ctx.save();
@@ -10126,8 +10398,9 @@
               var aimOff = -((elapsed * 90) % 38);
               ctx.translate(aimOff, 0);
               ctx.fillStyle = spriteCache.aimPattern;
-              ctx.fillRect(DINO_X + 6 - aimOff, aimY - 3,
-                           bossMuzzleX() - (DINO_X + 6), 6);
+              var aimFrom = isShipChase() ? bossMuzzleX() : DINO_X + 6;
+              var aimTo = isShipChase() ? DINO_X + 50 : bossMuzzleX();
+              ctx.fillRect(aimFrom - aimOff, aimY - 3, aimTo - aimFrom, 6);
               ctx.restore();
               var glint = 10 + 7 * Math.abs(Math.sin(elapsed * 13));
               ctx.save();
@@ -10142,6 +10415,7 @@
               ctx.save();
               ctx.translate(bb.x, bb.y);
               ctx.rotate(bb.rot || 0);
+              if (isShipChase()) ctx.scale(-1, 1); // shell nose points right
               ctx.drawImage(bSpr, -27, -18, 54, 36);
               ctx.restore();
             }
@@ -10149,31 +10423,17 @@
             var eScale = enemyScale();
             var eSpr = enemySprite();
             var eW = boss.cfg.drawW * eScale, eH = boss.cfg.drawH * eScale;
-            if (boss.cfg.id === 'ship') {
-              /* water band under the hull, waves rolling */
+            if (!isShipChase()) {
               ctx.save();
-              ctx.fillStyle = 'rgba(38,116,186,0.55)';
-              var waterX = boss.heliX - eW * 0.62;
-              ctx.fillRect(waterX, GROUND_Y - 6,
-                           Math.min(eW * 1.3, W - waterX), 26);
-              ctx.fillStyle = 'rgba(255,255,255,0.65)';
-              for (var wv = 0; wv < 7; wv++) {
-                var wx = boss.heliX - eW * 0.58 +
-                  ((wv * 53 + elapsed * 46) % (eW * 1.22));
-                ctx.beginPath();
-                ctx.ellipse(wx, GROUND_Y + 2 + (wv % 3) * 6, 13, 2.6, 0, 0, Math.PI * 2);
-                ctx.fill();
-              }
+              ctx.globalAlpha = 0.25;
+              ctx.drawImage(shadowSprite(), boss.heliX - eW * 0.48, GROUND_Y - 14,
+                            eW * 0.96, eW * 0.24);
               ctx.restore();
             }
             ctx.save();
-            ctx.globalAlpha = 0.25;
-            ctx.drawImage(shadowSprite(), boss.heliX - eW * 0.48, GROUND_Y - 14,
-                          eW * 0.96, eW * 0.24);
-            ctx.restore();
-            ctx.save();
             ctx.translate(boss.heliX + crashDX() +
-                            (boss.flinch > 0.02 ? boss.flinch * 6 : 0),
+                            (boss.flinch > 0.02
+                              ? boss.flinch * (isShipChase() ? -6 : 6) : 0),
                           boss.heliY + crashDY() +
                             (boss.flinch > 0.02
                               ? Math.sin(elapsed * 55) * boss.flinch * 2.5 : 0));
@@ -10183,13 +10443,44 @@
                (drawW/2, drawH/2)-ish; anchor by cfg proportions */
             var anchX = boss.cfg.id === 'ship' ? 140 / 280 : boss.cfg.id === 'car' ? 98 / 196 : 90 / 180;
             var anchY = boss.cfg.id === 'ship' ? 78 / 140 : boss.cfg.id === 'car' ? 52 / 98 : 52 / 105;
+            if (isShipChase()) ctx.scale(-1, 1); // bow + cannons point right, chasing
             ctx.drawImage(eSpr, -eW * anchX, -eH * anchY, eW, eH);
             ctx.restore();
+            if (isShipChase()) {
+              /* bow foam + stern wake: the hull smashing through the sea */
+              var foamY = GROUND_Y + 27 + crashDY();
+              var bowX = boss.heliX + crashDX() + eW / 2;
+              ctx.save();
+              ctx.fillStyle = 'rgba(255,255,255,0.85)';
+              for (var fw = 0; fw < 5; fw++) {
+                var fx = bowX - fw * 17 - ((elapsed * 130 + fw * 31) % 17);
+                ctx.globalAlpha = 0.85 - fw * 0.15;
+                ctx.beginPath();
+                ctx.ellipse(fx, foamY + (fw % 2) * 4, 15 - fw * 1.6, 3.4, 0, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.globalAlpha = 0.5;
+              for (var wk = 0; wk < 6; wk++) {
+                var wx2 = boss.heliX + crashDX() - eW / 2 - wk * 26 -
+                          ((elapsed * 90) % 26);
+                if (wx2 < -30) continue;
+                ctx.beginPath();
+                ctx.ellipse(wx2, foamY + 3 + (wk % 3) * 4, 17, 3, 0, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.restore();
+            }
             if (boss.heliMuzzle > 0 && !boss.win) {
               ctx.save();
               ctx.globalAlpha = Math.min(1, boss.heliMuzzle / 0.09);
-              ctx.drawImage(muzzleFlashSprite('heli'), bossMuzzleX() - 34,
-                            (boss.muzzleLaneY || boss.heliY + 25) - 16, 56, 32);
+              if (isShipChase()) {
+                ctx.translate(bossMuzzleX(), (boss.muzzleLaneY || boss.heliY + 25));
+                ctx.scale(-1, 1);
+                ctx.drawImage(muzzleFlashSprite('heli'), -22, -16, 56, 32);
+              } else {
+                ctx.drawImage(muzzleFlashSprite('heli'), bossMuzzleX() - 34,
+                              (boss.muzzleLaneY || boss.heliY + 25) - 16, 56, 32);
+              }
               ctx.restore();
             }
             /* enemy HP bar: icon + Lv + blood numbers, top centre */
@@ -10239,7 +10530,8 @@
             var rec = boss.recoil || 0;
             ctx.save();
             ctx.translate(gp3.x - Math.cos(gAng) * rec, gp3.y - Math.sin(gAng) * rec);
-            ctx.rotate(gAng);
+            if (isShipChase()) { ctx.scale(-1, 1); ctx.rotate(Math.PI - gAng); }
+            else ctx.rotate(gAng);
             var gatFrame = Math.floor(boss.spinAngle / (Math.PI / 3) * GATLING_FRAMES);
             ctx.drawImage(gunSprite(equippedGun, gatFrame), -16, -12, 80, 33);
             if (boss.muzzle > 0) {
@@ -10373,8 +10665,9 @@
               var aimOff2 = -((elapsed * 90) % 38);
               ctx.translate(aimOff2, 0);
               ctx.fillStyle = spriteCache.aimPattern;
-              ctx.fillRect(DINO_X + 6 - aimOff2, aimY2 - 3,
-                           bossMuzzleX() - (DINO_X + 6), 6);
+              var aimFrom2 = isShipChase() ? bossMuzzleX() : DINO_X + 6;
+              var aimTo2 = isShipChase() ? DINO_X + 50 : bossMuzzleX();
+              ctx.fillRect(aimFrom2 - aimOff2, aimY2 - 3, aimTo2 - aimFrom2, 6);
               ctx.restore();
               var glint2 = 10 + 7 * Math.abs(Math.sin(elapsed * 13));
               ctx.save();
@@ -10389,6 +10682,7 @@
               ctx.save();
               ctx.translate(bb2.x, bb2.y);
               ctx.rotate(bb2.rot || 0);
+              if (isShipChase()) ctx.scale(-1, 1);
               ctx.drawImage(bSpr2, -27, -18, 54, 36);
               ctx.restore();
             }
@@ -10654,6 +10948,7 @@
           /* leave room under the ground line for the touch buttons
              overlaid at the bottom of the screen */
           GROUND_Y = H - (coarsePointer ? (aspect < 1.15 ? 175 : 95) : 52);
+          if (isShipChase()) DINO_X = chaseDinoX();
           /* large screens: cap drawn shake at ~36 screen px so a
              hard landing stays a thump, not a headache */
           shakeCap = window.matchMedia('(orientation: landscape) and (min-width: 1200px) and (min-height: 600px)').matches
@@ -11155,6 +11450,12 @@
                            laneY: b.laneY };
                 }),
                 shots: boss ? boss.shots : 0, hits: boss ? boss.hits : 0,
+                chase: isShipChase(), dinoX: DINO_X,
+                bridgeBreakX: isShipChase() ? bridgeBreakX() : 0,
+                planks: boss && boss.planks ? boss.planks.length : 0,
+                bulletList: bullets.map(function (b) {
+                  return { x: b.x, y: b.y, vx: b.vx, vy: b.vy };
+                }),
                 spin: boss ? boss.spin : 0,
                 fireRate: boss ? currentGunRate(gunById(equippedGun)) : 0,
                 dmgAgg: boss ? boss.dmgAgg : 0,
