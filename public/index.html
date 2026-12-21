@@ -2695,7 +2695,8 @@
              4/s -> 18/s over ~0.8s, spread tightening as they spin.
              Highest DPS at full spin, but 5 DMG/bullet, a 100-round
              mag it empties in ~6s, slow 2.2s reload and ammo boxes
-             still only +30 — the helicopter's dodging still matters. */
+             now +60 a box (doubled 2026-12-21: ammo ran out too fast),
+             so a box feeds ~3s of full-spin fire — dodging still matters. */
           { id: 'gatling', name: 'Gatling', price: 1500, damage: 5, rate: 18,
             rateMin: 4, spinUp: 0.8, mag: 100, reload: 2.2,
             spread: 0.09, spreadFull: 0.042, kick: 2.6,
@@ -4081,7 +4082,7 @@
             lane: 1, nextLane: 1, lastLane: -1, sameLane: 0,
             aiming: false, shotQueue: [], dodgeOffset: 0, heliMuzzle: 0,
             bombT: 1.6, ammoT: 2.2, smokeT: 0, hitFlash: 0, dodgeT: 0,
-            mag: gun.mag, reserve: 90, reloadT: 0, shotT: 0,
+            mag: gun.mag, reserve: 150, reloadT: 0, shotT: 0,
             muzzle: 0, recoil: 0, shots: 0, hits: 0, dead: false,
             spin: 0, spinAngle: 0, dmgAgg: 0, dmgAggT: 0,
             dmgAggX: 0, dmgAggY: 0, lastHitSfx: 0,
@@ -5637,15 +5638,15 @@
                 sfxHeal();
               } else if (pk.heart) {
                 /* full hearts: never wasted, converts to ammo */
-                boss.reserve += 15;
-                popFloater(pk.x, py - 26, '+15 AMMO', '#80ed99', 19);
+                boss.reserve += 30;
+                popFloater(pk.x, py - 26, '+30 AMMO', '#80ed99', 19);
                 burst(pk.x, py, 12, ['#80ed99', '#ff8fab', '#ffffff'],
                       130, 180, 2.8);
                 sfxCoin(4);
                 if (boss.mag === 0) startReload();
               } else {
-                boss.reserve += 30;
-                floater(pk.x, py - 20, '+30 AMMO', '#80ed99', 17);
+                boss.reserve += 60;
+                floater(pk.x, py - 20, '+60 AMMO', '#80ed99', 17);
                 burst(pk.x, py, 12, ['#80ed99', '#ffd23f', '#ffffff'], 130, 180, 2.8);
                 sfxCoin(4);
                 if (boss.mag === 0) startReload();
@@ -9631,9 +9632,9 @@
             floaterSprite(t, '#ffd23f', 19);
           });
           floaterSprite('+1 ❤️', '#ff8fab', 24);
-          floaterSprite('+15 AMMO', '#80ed99', 19);
+          floaterSprite('+30 AMMO', '#80ed99', 19);
           heartPickupSprite();
-          floaterSprite('+30 AMMO', '#80ed99', 17);
+          floaterSprite('+60 AMMO', '#80ed99', 17);
           floaterSprite('NO AMMO!', '#ff5d73', 18);
           floaterSprite('CLOSE!', '#4cc9f0', 16);
           floaterSprite('SMASH +15', '#ff8c42', 19);
@@ -11105,6 +11106,13 @@
               if (boss && boss.hearts > 0) { boss.invuln = 0; boss.hearts--; if (boss.hearts <= 0) bossGameOver(); }
             },
             forceCrit: function () { if (boss) boss.forceCrit = true; },
+            spawnAmmo: function (h, x) {
+              if (!boss) return false;
+              pickups.push({ x: x === undefined ? W + 50 : x,
+                             h: h === undefined ? 36 : h,
+                             phase: 0, taken: false, ammo: true });
+              return true;
+            },
             spawnHeart: function (h, x) {
               if (!boss) return false;
               pickups.push({ x: x === undefined ? W + 50 : x,
