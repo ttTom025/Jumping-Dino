@@ -1538,6 +1538,43 @@
         .fever-track { left: 20px; right: 20px; bottom: 6px; height: 6px; border-radius: 3px; }
         .fever-fill { border-radius: 3px; }
       }
+
+      /* ----- large computer screens: comfortable stage -----
+         On a big monitor the full-viewport shell scaled the
+         300px-tall landscape world ~3.6x, so the runner and
+         obstacles were enormous and the motion overwhelming.
+         Cap the whole shell (canvas + HUD + menus + panels,
+         they all live inside it) to a centred 16:9 stage of
+         at most 1280x720, over a soft scenic backdrop.
+         Phones (portrait or landscape) and iPad-size screens
+         below the width threshold keep the full-screen game
+         exactly as before. */
+      @media (orientation: landscape) and (min-width: 1280px) and (min-height: 640px) {
+        body {
+          background:
+            radial-gradient(120% 90% at 50% 42%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 55%),
+            radial-gradient(90% 70% at 50% 115%, rgba(46,110,64,0.55) 0%, rgba(46,110,64,0) 60%),
+            radial-gradient(140% 120% at 50% 45%, rgba(10,24,40,0) 55%, rgba(10,24,40,0.45) 100%),
+            linear-gradient(180deg, #5ea9dd 0%, #9fd3ef 42%, #cfeccf 72%, #7dbb7a 100%);
+        }
+        .game-shell {
+          inset: auto;
+          left: 50%;
+          top: 50%;
+          transform: translate(-50%, -50%);
+          width: min(1280px, calc(100vw - 48px), calc((100dvh - 48px) * 16 / 9));
+          height: auto;
+          aspect-ratio: 16 / 9;
+          border-radius: 24px;
+          box-shadow: 0 34px 90px rgba(8, 24, 40, 0.50),
+                      0 0 0 3px rgba(255,255,255,0.35);
+        }
+        /* fullscreen still gets a bigger stage, just not an
+           overwhelming one */
+        html:fullscreen .game-shell {
+          width: min(1600px, calc(100vw - 48px), calc((100dvh - 48px) * 16 / 9));
+        }
+      }
 </style>
   </head>
   <body>
@@ -3116,6 +3153,11 @@
         var shockwaves = [];
         var lastThudAt = -10;
         var shakeScale = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.35 : 1;
+        /* On large computer screens the world is scaled up a lot,
+           so the same logical shake becomes a huge on-screen jump.
+           resize() caps the drawn shake to ~36 screen px there;
+           phones/tablets keep the shake exactly as tuned. */
+        var shakeCap = 999;
 
         var dino = {
           y: 0,          // height above ground (bottom of feet)
@@ -9270,10 +9312,11 @@
           var i;
           ctx.save();
           if (shake > 0.2) {
-            ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake * 0.9);
+            var drawnShake = Math.min(shake, shakeCap);
+            ctx.translate((Math.random() - 0.5) * drawnShake, (Math.random() - 0.5) * drawnShake * 0.9);
             // slight rotational punch around screen centre, scaled by shake
             ctx.translate(W / 2, H / 2);
-            ctx.rotate((Math.random() - 0.5) * shake * 0.0022);
+            ctx.rotate((Math.random() - 0.5) * drawnShake * 0.0022);
             ctx.translate(-W / 2, -H / 2);
           }
 
@@ -9988,6 +10031,9 @@
           /* leave room under the ground line for the touch buttons
              overlaid at the bottom of the screen */
           GROUND_Y = H - (coarsePointer ? (aspect < 1.15 ? 175 : 95) : 52);
+          /* large screens: cap drawn shake at ~36 screen px so a
+             hard landing stays a thump, not a headache */
+          shakeCap = rect.width >= 1200 ? 36 / (rect.height / H) : 999;
           var scale = canvas.width / W;
           ctx.setTransform(scale, 0, 0, scale, 0, (canvas.height - H * scale) / 2);
         }
