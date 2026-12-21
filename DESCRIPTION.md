@@ -15,7 +15,7 @@ Sprint through the **Sahara Desert** 🏜️, past the **Pyramids of Giza**, und
 - 🏆 **ONE BOSS RANKING, WEIGHTED POINTS** — higher level = damage worth more! Car damage ×1 (max 3,000 pts), Helicopter ×2 (max 15,000 pts), Ship ×4 (max 80,000 pts). Brave players who fight the ship climb the ranking fastest!
 - 🔥 **FIRE BREATH IN BOSS MODE** — press **F** (or the 🔥 button) to breathe fire for 3 seconds and **burn every enemy bomb mid-air** before it reaches you!
 - 💥 **CRITS, COMBOS & HEART HEALS** — every hit pops a damage number that flies off the enemy vehicle (bigger damage, BIGGER number!), lucky hits go **CRIT** for double damage, non-stop hits build a 🔥 combo for bonus coins, and floating ❤️ hearts heal you mid-fight — grab one before the bombs get you!
-- 🔫 **4 GUNS** — free **MP5**, **M416** (600🪙), **AK-47** (900🪙)… or save up **1500🪙** for the mighty **GATLING GUN** 🔥 Hold fire and its barrels spin up faster and faster into a ridiculous 18-shots-per-second bullet hose!
+- 🔫 **6 GUNS** — free **MP5**, **M416** (600🪙), **AK-47** (900🪙), the mighty **GATLING GUN** (1500🪙, barrels spin up into an 18-shots-per-second bullet hose!)… and for rich dinos, two DOUBLE-DAMAGE endgame monsters: the solid-gold **💥 AK-X** (3000🪙, 40 damage a shot!) and the **⚡ LASER GATLING X** (5000🪙, glowing energy barrels, 10 damage per bolt at 18 bolts a second!). Save your coins, sink that ship! 🚢💥
 - 🏆 **TWO global rankings** — best **RUN** score AND best **BOSS** points (all 3 levels, weighted ×1/×2/×4). Two crowns, one dino. Can you reach #1 in both? 👑👑
 - 🌍 **Travel the world** — 8 destinations in one endless run, the background changes as you run
 - 🐘 **8 animals, 32 skins!** Play as a Dinosaur, Cat, Dog, Capybara, Panda, Lion, Tiger or Elephant — every animal has 4 outfits: ninja cat, pirate dog, astronaut capybara, dragon-warrior panda, royal lion, ninja tiger, royal elephant and more
@@ -50,4 +50,4 @@ Collect ⭐ stars to charge FEVER mode, skim past obstacles for near-miss bonuse
 
 Works on phone and computer. One more run. You know you want to. 😏
 
-#JumpingDino #DinoGame #EndlessRunner #BrowserGame #WebGame #FreeGame #HTML5Game #DinosaurGame #ChromeDino #RunnerGame #CasualGame #IndieGame #PlayOnline #MobileGame #Capybara #Panda #CatGame #Lion #Tiger #Elephant #HighScore #Leaderboard #BossFight #HelicopterBoss #BossLevels #Warship #GatlingGun
+#JumpingDino #DinoGame #EndlessRunner #BrowserGame #WebGame #FreeGame #HTML5Game #DinosaurGame #ChromeDino #RunnerGame #CasualGame #IndieGame #PlayOnline #MobileGame #Capybara #Panda #CatGame #Lion #Tiger #Elephant #HighScore #Leaderboard #BossFight #HelicopterBoss #BossLevels #Warship #GatlingGun #GoldAK #LaserGatling
