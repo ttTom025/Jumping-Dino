@@ -863,7 +863,8 @@
       }
       .coin-chip .coin-ic { width: 16px; height: 16px; }
       .coin-chip .coin-pending { color: #fff; opacity: 0.85; font-weight: 650; }
-      .overlay-actions { display: flex; align-items: center; gap: 12px; }
+      .overlay-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; max-width: 96%; }
+      .overlay-actions button[hidden] { display: none !important; }
       .overlay-wardrobe-btn {
         pointer-events: auto;
         display: inline-flex; align-items: center; gap: 8px;
@@ -1174,7 +1175,9 @@
         top: calc(52px + env(safe-area-inset-top, 0px));
       }
       .fever-banner { top: calc(10px + env(safe-area-inset-top, 0px)); }
-      .overlay { border-radius: 0; z-index: 6; }
+      /* above HUD/touch controls (z 8) so game-over / pause buttons
+         are always visible and clickable; below panels/settings */
+      .overlay { border-radius: 0; z-index: 30; }
       .overlay:has(.big:not([hidden])) { border-radius: 0; }
 
       /* ----- screens over the world ----- */
@@ -1483,6 +1486,18 @@
         .touch-controls button { height: 60px; }
         .tool-btn { width: 46px; height: 46px; min-width: 46px; }
         .name-gate-inner { padding: 12px 18px 16px; }
+        /* celebration fits short landscape screens, buttons visible */
+        .celebration { padding: 8px 12px; }
+        .celeb-card { width: min(680px, 100%); gap: 1px; overflow: visible; }
+        .celeb-title { font-size: 30px; }
+        #celebCanvas { width: 150px; }
+        .celeb-score { font-size: 50px; }
+        .celeb-name { font-size: 19px; margin-top: 0; }
+        .celeb-meta { font-size: 14px; padding: 3px 14px; margin-top: 2px; }
+        .celeb-note { min-height: 0; margin-top: 1px; font-size: 13px; }
+        .celeb-note:empty { display: none; }
+        .celeb-actions { grid-template-columns: repeat(4, 1fr); width: min(660px, 100%); gap: 8px; margin-top: 6px; }
+        .celeb-actions button { min-height: 44px; font-size: 15px; padding: 6px 4px; }
       }
     
       /* ----- helicopter boss mode ----- */
@@ -1742,6 +1757,22 @@
         .menu-action-btn.icon-btn { width: 46px; }
         .howto { display: none; }
         html:fullscreen .howto { display: flex; }
+        /* celebration must fit the small stage — buttons included,
+           never clipped below it */
+        .celebration { padding: 10px 14px; }
+        .celeb-card { width: min(680px, 100%); gap: 2px; overflow: visible; }
+        .celeb-title { font-size: 38px; }
+        #celebCanvas { width: 190px; }
+        .celeb-score { font-size: 64px; }
+        .celeb-name { font-size: 22px; margin-top: 0; }
+        .celeb-meta { font-size: 16px; padding: 4px 16px; margin-top: 2px; }
+        .celeb-note { min-height: 0; margin-top: 2px; font-size: 14px; }
+        .celeb-note:empty { display: none; }
+        .celeb-actions {
+          grid-template-columns: repeat(4, 1fr);
+          width: min(660px, 100%); gap: 10px; margin-top: 8px;
+        }
+        .celeb-actions button { min-height: 48px; font-size: 16px; padding: 8px 6px; }
         /* fullscreen: page furniture hides, stage grows (capped) */
         html:fullscreen .desk-head,
         html:fullscreen .desk-col,
@@ -1834,9 +1865,8 @@
           <p class="big" id="overlayTitle" hidden>GAME OVER</p>
           <p class="sub" id="overlaySub"></p>
           <div class="overlay-actions">
-            <button class="restart-btn" id="restartBtn" hidden aria-label="Restart game" title="Restart">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-            </button>
+            <button class="pause-btn" id="restartBtn" type="button" hidden>▶ Play again</button>
+            <button class="pause-btn secondary" id="overlayHomeBtn" type="button" hidden>🏠 Home</button>
             <div class="pause-actions" id="pauseActions" hidden>
               <button class="pause-btn" id="pauseContinueBtn" type="button">▶ Continue</button>
               <button class="pause-btn secondary" id="pauseHomeBtn" type="button">🏠 Home</button>
@@ -2152,6 +2182,8 @@
         var overlayTitle = document.getElementById('overlayTitle');
         var overlaySub = document.getElementById('overlaySub');
         var restartBtn = document.getElementById('restartBtn');
+        var overlayHomeBtn = document.getElementById('overlayHomeBtn');
+        var gameOverShownAt = 0;
         var pauseBtn = document.getElementById('pauseBtn');
         var pauseLabel = document.getElementById('pauseLabel');
         var soundBtn = document.getElementById('soundBtn');
@@ -3232,17 +3264,27 @@
         }
         function beep(freq, dur, type, vol, when, slideTo, cat) {
           if (!soundOn || !audioCtx) return;
-          var t = audioCtx.currentTime + (when || 0);
-          var osc = audioCtx.createOscillator();
-          var gain = audioCtx.createGain();
-          osc.type = type || 'square';
-          osc.frequency.setValueAtTime(freq, t);
-          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-          gain.gain.setValueAtTime(vol || 0.04, t);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-          osc.connect(gain).connect(audioOut(cat));
-          osc.start(t);
-          osc.stop(t + dur + 0.02);
+          /* Sound must never break the game: a bad argument used to
+             throw here (NaN time) and kill gameOver() before the
+             buttons showed. Sanitize + swallow any audio error. */
+          try {
+            if (!isFinite(freq) || freq <= 0) return;
+            if (!isFinite(dur) || dur <= 0) dur = 0.1;
+            if (!isFinite(vol) || vol <= 0) vol = 0.04;
+            if (!isFinite(when) || when < 0) when = 0;
+            if (!isFinite(slideTo) || slideTo <= 0) slideTo = null;
+            var t = audioCtx.currentTime + when;
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.type = type || 'square';
+            osc.frequency.setValueAtTime(freq, t);
+            if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+            gain.gain.setValueAtTime(vol, t);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            osc.connect(gain).connect(audioOut(cat));
+            osc.start(t);
+            osc.stop(t + dur + 0.02);
+          } catch (e) { /* audio is decoration, never fatal */ }
         }
         function sfxJump() { beep(520, 0.12, 'square', 0.03, 0, 780); }
         function sfxDouble() { beep(700, 0.16, 'square', 0.03, 0, 1240); }
@@ -3255,7 +3297,7 @@
         }
         function sfxSmash() { beep(220, 0.14, 'sawtooth', 0.055, 0, 70, 'impact'); beep(1400, 0.08, 'square', 0.025, 0.02, 500, 'impact'); }
         function sfxArrival() { beep(784, 0.12, 'triangle', 0.045, 0, null, 'reward'); beep(1047, 0.2, 'triangle', 0.045, 0.11, null, 'reward'); }
-        function sfxCrash() { beep(160, 0.3, 'sawtooth', 0.05, 'impact'); beep(90, 0.4, 'sawtooth', 0.045, 0.05, 'impact'); }
+        function sfxCrash() { beep(160, 0.3, 'sawtooth', 0.05, 0, null, 'impact'); beep(90, 0.4, 'sawtooth', 0.045, 0.05, null, 'impact'); }
         function sfxGun(id, spin) {
           if (!soundOn || !audioCtx) return;
           var t = audioCtx.currentTime;
@@ -3327,18 +3369,18 @@
           beep(2900, 0.14, 'sine', 0.035, 0.03, 3400, 'impact');
         }
         function sfxHeal() {
-          beep(659, 0.14, 'sine', 0.055, 'reward');
-          beep(880, 0.18, 'sine', 0.055, 0.1, 'reward');
-          beep(1318, 0.26, 'sine', 0.05, 0.2, 'reward');
+          beep(659, 0.14, 'sine', 0.055, 0, null, 'reward');
+          beep(880, 0.18, 'sine', 0.055, 0.1, null, 'reward');
+          beep(1318, 0.26, 'sine', 0.05, 0.2, null, 'reward');
         }
         function sfxMilestone() {
-          beep(784, 0.1, 'triangle', 0.055, 'reward');
-          beep(1046, 0.12, 'triangle', 0.055, 0.08, 'reward');
-          beep(1568, 0.2, 'triangle', 0.06, 0.16, 'reward');
+          beep(784, 0.1, 'triangle', 0.055, 0, null, 'reward');
+          beep(1046, 0.12, 'triangle', 0.055, 0.08, null, 'reward');
+          beep(1568, 0.2, 'triangle', 0.06, 0.16, null, 'reward');
         }
         function sfxReload() {
-          beep(420, 0.05, 'square', 0.035, 'shoot'); beep(260, 0.05, 'square', 0.04, 0.14, 'shoot');
-          beep(620, 0.06, 'square', 0.045, 0.3, 'shoot');
+          beep(420, 0.05, 'square', 0.035, 0, null, 'shoot'); beep(260, 0.05, 'square', 0.04, 0.14, null, 'shoot');
+          beep(620, 0.06, 'square', 0.045, 0.3, null, 'shoot');
         }
         function sfxEmpty() { beep(900, 0.04, 'square', 0.03, 0, 500, 'shoot'); }
         /* Fire breath: a roaring whoosh — filtered noise swelling up,
@@ -3393,6 +3435,9 @@
         /* One short filtered-noise burst: a single crack of breaking
            ground. Random slice + playback rate so repeats never match. */
         function crackBurst(t0, dur, type, freq, q, vol, cat) {
+          if (!audioCtx || !isFinite(t0) || !isFinite(dur) || dur <= 0 ||
+              !isFinite(freq) || freq <= 0 || !isFinite(vol) || vol <= 0) return;
+          try {
           var src = audioCtx.createBufferSource();
           src.buffer = ensureNoiseBuffer();
           src.loop = true;
@@ -3413,6 +3458,7 @@
           src.connect(filter).connect(gain).connect(audioOut(cat));
           src.start(t0, Math.random() * 0.7);
           src.stop(t0 + dur + 0.02);
+          } catch (e) { /* audio is decoration, never fatal */ }
         }
         function sfxLand(strength) {
           if (!soundOn || !audioCtx) return;
@@ -3970,6 +4016,7 @@
           gameScreen.hidden = false;
           overlay.hidden = true;
           overlayWardrobeBtn.hidden = true;
+          overlayHomeBtn.hidden = true;
           document.getElementById('pauseActions').hidden = true;
           hideCelebration();
           pauseLabel.textContent = 'Pause';
@@ -4035,6 +4082,7 @@
           gameScreen.classList.add('boss-mode');
           overlay.hidden = true;
           overlayWardrobeBtn.hidden = true;
+          overlayHomeBtn.hidden = true;
           document.getElementById('bossResults').hidden = true;
           hideCelebration();
           pauseLabel.textContent = 'Pause';
@@ -4068,7 +4116,7 @@
           shake = Math.max(shake, 22 * shakeScale);
           var prevBest = bossBestDamage;
           var banked = bankBossCoins();
-          sfxExplosion(true);
+          gameOverShownAt = Date.now();
           if (canVibrate) { try { userVibrate([90, 50, 90]); } catch (e) {} }
           explosions.push({ x: DINO_X + 28, y: GROUND_Y - dino.y - 26,
                             life: 0, maxLife: 0.5, scale: 1.25 });
@@ -4088,6 +4136,7 @@
             ' · +' + banked + ' 🪙';
           document.getElementById('bossResults').hidden = false;
           updateBossMenu();
+          sfxExplosion(true); // after the buttons are on screen
         }
         function showMenu(message) {
           closePanels();
@@ -4158,8 +4207,9 @@
           var prevBest = hiScore; // best before this run
           var banked = bankRunCoins();
           var rankInfo = recordRunScore(); // updates hiScore + saves
-          sfxCrash();
-          if (banked > 0) sfxCoin(starCount + 3);
+          gameOverShownAt = Date.now();
+          /* Show the buttons FIRST, sounds after — a sound error
+             must never leave the player stuck with no buttons. */
           if (finalScore > 0 && finalScore > prevBest) {
             overlay.hidden = true;
             showCelebration({
@@ -4170,6 +4220,8 @@
               animal: equippedAnimal,
               skin: equippedSkin
             });
+            sfxCrash();
+            if (banked > 0) sfxCoin(starCount + 3);
             return;
           }
           overlayTitle.hidden = false;
@@ -4183,8 +4235,12 @@
                   ? ' &middot; New best!' : '')
               : '');
           restartBtn.hidden = false;
+          overlayHomeBtn.hidden = false;
           overlayWardrobeBtn.hidden = false;
+          document.getElementById('pauseActions').hidden = true;
           overlay.hidden = false;
+          sfxCrash();
+          if (banked > 0) sfxCoin(starCount + 3);
         }
         function pad(n) {
           var s = String(n);
@@ -4423,6 +4479,9 @@
           ensureAudio();
           if (state === 'over') {
             if (gameMode === 'boss') return; // results buttons decide
+            /* short guard so jump-mashing at death doesn't skip
+               straight past the game-over buttons */
+            if (Date.now() - gameOverShownAt < 600) return;
             if (!startGame()) return;
             doJump();
           } else if (state === 'running') {
@@ -4541,6 +4600,7 @@
             overlayTitle.hidden = true;
             restartBtn.hidden = true;
             overlayWardrobeBtn.hidden = true;
+          overlayHomeBtn.hidden = true;
             overlaySub.innerHTML = '\u23F8 Paused';
             document.getElementById('pauseActions').hidden = false;
             overlay.hidden = false;
@@ -5024,6 +5084,7 @@
           if (!boss || boss.winShown) return;
           boss.winShown = true;
           state = 'over';
+          gameOverShownAt = Date.now();
           var prevBest = bossBestDamage;
           var banked = bankBossCoins();
           document.getElementById('bossResultsTitle').textContent = '🏆 YOU WIN!';
@@ -10477,6 +10538,10 @@
           // a focused button (Start, Buy, Wardrobe…) handles Space/Enter itself
           if (tag === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return;
           if (celebrationVisible()) {
+            if (e.code === 'Escape') {
+              e.preventDefault(); ensureAudio(); hideCelebration(); quitToMenu();
+              return;
+            }
             // Space/Enter only restart after a short beat, so mashing
             // jump at the moment of death can't skip the celebration.
             if (jumpKeys[e.code] || e.code === 'Enter') {
@@ -10508,7 +10573,14 @@
           }
           else if (gameMode === 'boss' && e.code === 'KeyR') { e.preventDefault(); startReload(); }
           else if (e.code === 'KeyF' || e.code === 'KeyX') { e.preventDefault(); pressFire(); }
+          else if (e.code === 'Escape' && state === 'over') {
+            e.preventDefault(); ensureAudio(); quitToMenu(); // game over -> home
+          }
           else if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); }
+          else if (e.code === 'Enter' && state === 'over' && gameMode !== 'boss') {
+            if (Date.now() - gameOverShownAt < 600) return;
+            ensureAudio(); if (startGame()) canvas.focus();
+          }
           else if (e.code === 'Enter' && state !== 'running') { ensureAudio(); startGame(); }
         });
         document.addEventListener('keyup', function (e) {
@@ -10605,6 +10677,7 @@
         overlayWardrobeBtn.addEventListener('click', function () { ensureAudio(); quitToMenu(); openPanel('shop'); });
         menuBtn.addEventListener('click', function () { ensureAudio(); quitToMenu(); openPanel('shop'); });
         restartBtn.addEventListener('click', function () { ensureAudio(); if (startGame()) canvas.focus(); });
+        overlayHomeBtn.addEventListener('click', function () { ensureAudio(); quitToMenu(); });
         document.getElementById('celebShareBtn').addEventListener('click', function () {
           ensureAudio(); shareCelebration();
         });
