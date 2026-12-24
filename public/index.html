@@ -1572,6 +1572,7 @@
       }
       /* ----- loading screen (asset baking) ----- */
       #loadingScreen { z-index: 40; display: flex; align-items: center; justify-content: center;
+        pointer-events: none; /* visual only: never swallow Start clicks */
         background: linear-gradient(180deg,#79bfe8 0%,#b9e2f4 55%,#fde9c2 100%); }
       #loadingScreen[hidden] { display: none !important; }
       .loading-inner { text-align: center; padding: 24px; width: min(420px, 92vw); }
@@ -10019,7 +10020,7 @@
             bakeStats.ready = true;
             setTimeout(function () { screen.hidden = true; }, 120);
           }
-          setTimeout(finish, 9000); // never hang on the loading page
+          setTimeout(finish, 3000); // never hang on the loading page
           function step() {
             if (finished) return;
             var sliceStart = Date.now();
