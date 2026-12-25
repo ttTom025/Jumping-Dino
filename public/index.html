@@ -2147,7 +2147,7 @@
           <div class="settings-row"><label for="setReward">⭐ Rewards</label>
             <input id="setReward" type="range" min="0" max="150" step="5" value="100" /><output id="setRewardVal">100%</output></div>
           <div class="settings-row"><label for="setShake">📳 Shake</label>
-            <input id="setShake" type="range" min="0" max="150" step="5" value="100" /><output id="setShakeVal">100%</output></div>
+            <input id="setShake" type="range" min="0" max="150" step="5" value="40" /><output id="setShakeVal">40%</output></div>
           <div class="settings-row"><label for="setScreen">🖥️ Screen size</label>
             <input id="setScreen" type="range" min="70" max="130" step="5" value="100" /><output id="setScreenVal">100%</output></div>
           <button class="settings-reset" id="settingsResetBtn" type="button">↺ Reset</button>
@@ -3230,7 +3230,7 @@
         /* ---------- settings (⚙️, saved on this device) ---------- */
         var SETTINGS_KEY = 'jumpingDinoSettingsV1';
         var SETTINGS_DEFAULTS = { master: 100, impact: 100, shoot: 100,
-                                  reward: 100, shake: 100, screen: 100 };
+                                  reward: 100, shake: 40, screen: 100 };
         var settings = {};
         (function loadSettings() {
           var raw = null;
